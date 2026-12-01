@@ -1,0 +1,51 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+desktop-dist
+zego-token-generator-*.tgz
+
+# Node dependencies
+node_modules
+.playwright
+test-results
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+android/app/google-services.json
+firebase-service-account.json
+
+# coturn secrets and TLS material
+infra/coturn/.env
+infra/coturn/certs/*
+!infra/coturn/certs/.gitkeep
+
+# Deploy artifacts
+*.apk
+deploy/
+
+# OSS upload scripts (contain credentials)
+scripts/oss-upload*.py
+
+# Local config and screenshots
+.nuxtrc
+.qoder/
+.local/
+landing-page-*
+
+# 本地截图（不进仓库）
+界面预览/

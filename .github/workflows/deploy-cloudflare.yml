@@ -1,0 +1,80 @@
+name: Deploy Love Home to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
+      NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NUXT_PUBLIC_TURN_URLS: ${{ secrets.NUXT_PUBLIC_TURN_URLS }}
+      NUXT_PUBLIC_TURN_USERNAME: ${{ secrets.NUXT_PUBLIC_TURN_USERNAME }}
+      NUXT_PUBLIC_TURN_CREDENTIAL: ${{ secrets.NUXT_PUBLIC_TURN_CREDENTIAL }}
+      NUXT_PUBLIC_ZEGO_APP_ID: ${{ secrets.NUXT_PUBLIC_ZEGO_APP_ID }}
+      NUXT_PUBLIC_ZEGO_APPSIGN: ${{ secrets.NUXT_PUBLIC_ZEGO_APPSIGN }}
+      NUXT_PUBLIC_ZEGO_SERVER: ${{ secrets.NUXT_PUBLIC_ZEGO_SERVER }}
+      NUXT_PUBLIC_AMAP_KEY: ${{ secrets.NUXT_PUBLIC_AMAP_KEY }}
+      NUXT_PUBLIC_AMAP_SECURITY_CODE: ${{ secrets.NUXT_PUBLIC_AMAP_SECURITY_CODE }}
+      NUXT_PUBLIC_APP_BUILD: ${{ github.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Write update manifest
+        env:
+          APP_UPDATE_NOTES: ${{ vars.APP_UPDATE_NOTES }}
+          APP_UPDATE_PUBLISHED_AT: ${{ github.event.head_commit.timestamp || '' }}
+        run: npm run update:manifest
+
+      - name: Generate static site
+        run: npm run generate
+
+      - name: Download latest APK from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .output/public/downloads
+          gh release download --repo XTH-LOVE/Love- --pattern "*.apk" --dir .output/public/downloads --clobber
+          # Rename to the canonical filename expected by app-update.json
+          cd .output/public/downloads && for f in *.apk; do mv "$f" "Love小家-latest.apk"; done && cd -
+
+      - name: Prepare official landing deployment
+        run: |
+          mkdir -p .output/landing-public/downloads
+          cp public/official/index.html .output/landing-public/index.html
+          cp .output/public/downloads/Love小家-latest.apk .output/landing-public/downloads/Love小家-latest.apk
+          printf '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n' > .output/landing-public/_headers
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy .output/public --project-name=love-home --branch=main
+
+      - name: Deploy official landing page
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy .output/landing-public --project-name=love-landing --branch=main

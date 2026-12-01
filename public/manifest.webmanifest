@@ -1,0 +1,21 @@
+{
+  "name": "常景琪的专属时光",
+  "short_name": "专属时光",
+  "description": "为你珍藏每一份甜蜜与回忆。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf2f7",
+  "theme_color": "#fdf2f7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "desktop-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
