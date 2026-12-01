@@ -54,7 +54,7 @@ onMounted(() => { void loadAnniversaries() })
 .ha-hero{margin-top:12px;padding:12px 14px;border-radius:18px;background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.85),transparent 45%),linear-gradient(135deg,#ffd9ea,#f3e2ff);text-align:center}
 .ha-hero-kicker{margin:0;font-size:9.5px;letter-spacing:1.4px;color:#a5698b;font-weight:700}
 .ha-hero-days{margin:4px 0 0;font-size:12px;color:#8a466a;font-weight:700}
-.ha-hero-days b{font-size:30px;font-weight:900;letter-spacing:-.5px;color:#e25f96;margin:0 3px}
+.ha-hero-days b{font-size:30px;font-weight:900;letter-spacing:-.5px;color:var(--pink,#e25f96);margin:0 3px}
 .ha-hero-sub{margin:2px 0 0;font-size:9.5px;color:#ac93a3;letter-spacing:.6px}
 .ha-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
 .ha-list li{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid rgba(214,160,188,.16)}
@@ -63,7 +63,7 @@ onMounted(() => { void loadAnniversaries() })
 .ha-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .ha-copy strong{font-size:12.5px;color:#4c3a48;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ha-copy small{font-size:9.5px;color:#b1a0ac}
-.ha-list em{font-style:normal;font-size:10.5px;font-weight:800;color:#c07ba0;white-space:nowrap}
+.ha-list em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pink,#c07ba0);white-space:nowrap}
 .ha-list em.today{color:#fff;background:#ef7ba9;padding:3px 9px;border-radius:999px}
 .ha-empty{gap:7px;color:#b6a3b0;font-size:10.5px}
 </style>

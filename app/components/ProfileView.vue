@@ -79,15 +79,15 @@ onMounted(() => { void loadAnniversaries() })
 .pv-space h2{margin:0;font-size:18px;font-weight:900;color:#3f3340}
 .pv-space-sub{margin:6px 0 14px;font-size:11px;color:#a091a0}
 .pv-owner{display:flex;align-items:center;gap:11px;padding:12px;border-radius:18px;background:linear-gradient(135deg,#fff6fb,#f7eeff);border:1px solid #f7e6f2}
-.pv-avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#b184e0,#f19bc0)}
+.pv-avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--lavender,#b184e0),var(--pink,#f19bc0))}
 .pv-owner-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .pv-owner-copy strong{font-size:14px;color:#3f3340;font-weight:900}
 .pv-owner-copy small{font-size:10px;color:#a394a2}
-.pv-tag{font-size:8px;letter-spacing:1.4px;font-weight:800;color:#c48bbe;border:1px solid #eed7ea;border-radius:999px;padding:4px 9px;background:#fff}
+.pv-tag{font-size:8px;letter-spacing:1.4px;font-weight:800;color:var(--pink,#c48bbe);border:1px solid #eed7ea;border-radius:999px;padding:4px 9px;background:#fff}
 .pv-stats{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border-radius:16px;background:#fff;border:1px solid #f6e9f2}
 .pv-stats div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px}
 .pv-stats div + div{border-left:1px solid #f6e9f2}
-.pv-stats b{font-size:22px;font-weight:900;color:#d95f95;letter-spacing:-.5px}
+.pv-stats b{font-size:22px;font-weight:900;color:var(--pink,#d95f95);letter-spacing:-.5px}
 .pv-stats span{font-size:9.5px;color:#a89aa8}
 .pv-theme{border-radius:24px;padding:16px;background:#fffdfe;border:1px solid #f3e3f0;box-shadow:0 12px 28px rgba(150,110,160,.12)}
 .pv-theme header{display:flex;align-items:center;justify-content:space-between}
