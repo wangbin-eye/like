@@ -275,7 +275,7 @@ watch(() => messages.value.length, (length, previousLength) => {
   if (!appReady.value || length <= previousLength || chatVisible.value || activeNav.value === '聊天') return
   const message = messages.value[length - 1]
   if (!message || message.senderId === profile.value?.id) return
-  const sender = partnerMember.value?.displayName || 'TA'
+  const sender = '王彬'
   const content = message.content || (message.mediaType === 'image' ? '发来了一张照片' : message.mediaType === 'video' ? '发来了一段视频' : message.mediaType === 'audio' ? '发来了一条语音' : '发来了一条消息')
   messageToast.value = { sender, content }
   void notifySystem(`${sender} 发来一条消息`, content, 2002)
