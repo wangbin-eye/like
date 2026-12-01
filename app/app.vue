@@ -29,11 +29,13 @@ import {
   WifiOff,
   RefreshCw,
   Bell,
+  UserRound,
 } from '@lucide/vue'
 import { notifySystem, requestSystemAlerts } from './composables/useSystemAlerts'
 import { createMediaSignedUrl, refreshMediaElement, revealVideoFrame } from './composables/useMediaUrls'
 import { useGSAP } from './composables/useGSAP'
 import { useMotionSettings } from './composables/useMotionSettings'
+import { useTheme } from './composables/useTheme'
 
 const CallScreen = defineAsyncComponent(() => import('./components/CallScreen.vue'))
 const HeartAiView = defineAsyncComponent(() => import('./components/HeartAiView.vue'))
@@ -41,12 +43,8 @@ const ListenTogetherView = defineAsyncComponent(() => import('./components/Liste
 
 const navItems = [
   { label: '首页', icon: Home },
-  { label: '纪念日', icon: CalendarDays },
-  { label: '日历', icon: Calendar },
-  { label: '天气', icon: CloudSun },
   { label: '时光', icon: History },
-  { label: '相册', icon: Image },
-  { label: '聊天', icon: MessageCircleHeart },
+  { label: '我的', icon: UserRound },
 ]
 const NAV_STORAGE_KEY = 'couplespace-active-nav'
 const NAV_LABELS = new Set(navItems.map(item => item.label))
@@ -56,6 +54,8 @@ const pageRenderKey = ref(0)
 const pageStageRef = ref<HTMLElement | null>(null)
 const { gsap, ScrollTrigger, context } = useGSAP()
 const { shouldAnimate } = useMotionSettings()
+const { init: initTheme } = useTheme()
+if (import.meta.client) initTheme()
 let pageMotionContext: ReturnType<typeof context> | undefined
 const isOffline = ref(false)
 const timelineRef = ref<{ openCreate: () => void } | null>(null)
@@ -490,14 +490,7 @@ watch(activeNav, () => {
       <div ref="pageStageRef" :key="activeNav" class="page-stage">
     <HomePage v-if="activeNav === '首页'" :navigate="selectNav" @timeline="openTimelineComposer" />
     <main v-else-if="activeNav === '时光'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyTimelineView ref="timelineRef" @back="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>时光轴暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-    <main v-else-if="activeNav === '相册'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyAlbumView @back="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>相册暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-    <main v-else-if="activeNav === '清单'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyTogetherListView @back="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>清单暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-    <main v-else-if="activeNav === '纪念日'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyAnniversaryView @back="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>纪念日暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-    <main v-else-if="activeNav === '聊天'" class="main-content chat-main"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyChatPanel mode="page" @close="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>悄悄话暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-     <main v-else-if="activeNav === '心动AI'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><HeartAiView @back="selectNav('首页')" /><template #error><div class="page-error"><h2>心动 AI 暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
-     <main v-else-if="activeNav === '日历'" class="main-content"><SharedCalendarView /></main>
-     <main v-else-if="activeNav === '天气'" class="main-content"><WeatherView /></main>
-     <main v-else-if="activeNav === '一起听'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><ListenTogetherView /><template #error><div class="page-error"><h2>一起听暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
+    <main v-else-if="activeNav === '我的'" class="main-content"><ProfileView /></main>
     <main v-else class="main-content" />
       </div>
     </Transition>
@@ -519,7 +512,6 @@ watch(activeNav, () => {
     </nav>
 
     <Transition name="layer" appear><LazyAccountPanel v-if="accountVisible" @close="accountVisible = false" @logout="leaveSpace" @unlinked="handleUnlinked" @relationship-updated="loadHomeData" /></Transition>
-    <Transition name="layer"><LazyChatPanel v-if="chatVisible" mode="drawer" @close="chatVisible = false" /></Transition>
     <Transition name="layer"><CallScreen v-if="callStatus !== 'idle'" :partner="partnerMember" @minimized="chatVisible = false" /></Transition>
     <Transition name="layer"><LazySpaceStatusPanel v-if="spaceStatusVisible" @close="spaceStatusVisible = false" @reconnect="reconnectSpaceServices" /></Transition>
     <Transition name="layer"><NotificationCenterPanel v-if="notificationVisible" :notifications="notifications" :unread-count="notificationUnreadCount" :loading="notificationAiLoading" @close="notificationVisible = false" @read="markNotificationRead" @read-all="markAllNotificationsRead" @navigate="navigateFromNotification" @refresh="refreshAiWorks" /></Transition>
@@ -549,6 +541,55 @@ watch(activeNav, () => {
   font-family: 'Nunito Sans Variable', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   color: var(--ink);
   background: var(--bg);
+}
+
+:root[data-theme='dream'] {
+  --bg: #fbf7ff;
+  --pink: #a970e6;
+  --pink-soft: #efe4ff;
+  --lavender: #8f5cd8;
+  --lavender-soft: #ece0ff;
+  --ink: #3b2b4d;
+  --muted: #8b7a99;
+  --line: rgba(140, 100, 190, 0.16);
+}
+:root[data-theme='cream'] {
+  --bg: #fffaf3;
+  --pink: #d29a6a;
+  --pink-soft: #fbeedd;
+  --lavender: #c08a5e;
+  --lavender-soft: #f7e9d5;
+  --ink: #46372c;
+  --muted: #9a8a7c;
+  --line: rgba(170, 130, 90, 0.18);
+}
+:root[data-theme='starry'] {
+  --bg: #f5f7ff;
+  --pink: #6f86e8;
+  --pink-soft: #e3e9ff;
+  --lavender: #5468cf;
+  --lavender-soft: #dfe5ff;
+  --ink: #2a3150;
+  --muted: #7b86a6;
+  --line: rgba(90, 110, 200, 0.16);
+}
+:root[data-theme='dream'] .app-shell {
+  background:
+    radial-gradient(circle at 92% 8%, rgba(196, 165, 245, 0.6), transparent 28%),
+    radial-gradient(circle at 12% 84%, rgba(226, 190, 250, 0.6), transparent 32%),
+    linear-gradient(160deg, #fbf6ff, #f2eaff 60%, #fbf7ff);
+}
+:root[data-theme='cream'] .app-shell {
+  background:
+    radial-gradient(circle at 92% 8%, rgba(246, 219, 184, 0.6), transparent 28%),
+    radial-gradient(circle at 12% 84%, rgba(250, 233, 205, 0.7), transparent 32%),
+    linear-gradient(160deg, #fffaf2, #fdf1e2 60%, #fffaf3);
+}
+:root[data-theme='starry'] .app-shell {
+  background:
+    radial-gradient(circle at 92% 8%, rgba(176, 195, 250, 0.6), transparent 28%),
+    radial-gradient(circle at 12% 84%, rgba(198, 186, 245, 0.6), transparent 32%),
+    linear-gradient(160deg, #f7f9ff, #eaefff 62%, #f8faff);
 }
 
 * { box-sizing: border-box; }
@@ -1145,5 +1186,31 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: 0 -8px 28px rgba(120, 78, 106, .14) !important;
+}
+
+/* 主题皮肤：放在样式表最后，覆盖前面写死的粉色渐变 */
+:root[data-theme='sakura'] .app-shell {
+  background:
+    radial-gradient(circle at 82% 6%, rgba(255, 160, 211, .6) 0, transparent 23%),
+    radial-gradient(circle at 14% 18%, rgba(178, 130, 247, .43) 0, transparent 28%),
+    linear-gradient(160deg, #fff6fb 0%, #ffe9f4 55%, #f6e9ff 100%) !important;
+}
+:root[data-theme='dream'] .app-shell {
+  background:
+    radial-gradient(circle at 82% 6%, rgba(198, 162, 246, .62) 0, transparent 24%),
+    radial-gradient(circle at 12% 20%, rgba(224, 186, 252, .5) 0, transparent 30%),
+    linear-gradient(160deg, #fbf6ff 0%, #f1e6ff 55%, #f8f2ff 100%) !important;
+}
+:root[data-theme='cream'] .app-shell {
+  background:
+    radial-gradient(circle at 82% 6%, rgba(248, 220, 182, .68) 0, transparent 24%),
+    radial-gradient(circle at 12% 20%, rgba(250, 233, 203, .6) 0, transparent 30%),
+    linear-gradient(160deg, #fffaf2 0%, #fdf0e0 55%, #fffaf4 100%) !important;
+}
+:root[data-theme='starry'] .app-shell {
+  background:
+    radial-gradient(circle at 82% 6%, rgba(158, 178, 244, .6) 0, transparent 24%),
+    radial-gradient(circle at 12% 20%, rgba(176, 160, 240, .48) 0, transparent 30%),
+    linear-gradient(160deg, #f6f8ff 0%, #e8edff 55%, #f7f9ff 100%) !important;
 }
 </style>

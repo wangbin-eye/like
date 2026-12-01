@@ -1,29 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import {
-  CalendarDays,
-  CloudSun,
-  Crown,
-  Heart,
-  History,
-  Image as ImageIcon,
-  MapPin,
-  MessageCircleHeart,
-  NotebookPen,
-  RefreshCw,
-  Sparkles,
-} from '@lucide/vue'
+import { computed, onMounted } from 'vue'
+import { Crown, Heart, MapPin, RefreshCw, Sparkles } from '@lucide/vue'
 import { useAnniversaries } from '../composables/useAnniversaries'
-import { useMessages } from '../composables/useMessages'
-import { useAlbums } from '../composables/useAlbums'
 import { buildWeatherReminder, useWeather, weatherIcon, weatherText } from '../composables/useWeather'
 
-const props = defineProps<{ navigate: (label: string) => void }>()
-const emit = defineEmits<{ timeline: [] }>()
+const props = defineProps<{ navigate?: (label: string) => void }>()
+defineEmits<{ timeline: [] }>()
 
-const { relationshipStart, loveDays } = useAnniversaries()
-const { unreadCount } = useMessages()
-const { allPhotos } = useAlbums()
+const { loveDays } = useAnniversaries()
 const { place, snapshot, loading, load, restoreCache } = useWeather()
 const asset = useAsset()
 
@@ -64,16 +48,6 @@ const todayRange = computed(() => {
   return today ? `${Math.round(today.min)}° ~ ${Math.round(today.max)}°` : ''
 })
 const rainChance = computed(() => Math.round(snapshot.value?.daily?.[0]?.precipProbability ?? 0))
-const recentPhotos = computed(() => allPhotos.value.filter(photo => photo.url).slice(0, 4))
-
-const entries = computed(() => [
-  { label: '纪念日', icon: CalendarDays, hint: `第 ${loveDays.value} 天`, target: '纪念日' },
-  { label: '日历', icon: NotebookPen, hint: todayLabel.value, target: '日历' },
-  { label: '天气', icon: CloudSun, hint: place.value?.name || '实时天气', target: '天气' },
-  { label: '时光', icon: History, hint: '我们的故事', target: '时光' },
-  { label: '相册', icon: ImageIcon, hint: `${allPhotos.value.length} 张`, target: '相册' },
-  { label: '聊天', icon: MessageCircleHeart, hint: unreadCount.value ? `${unreadCount.value} 条未读` : '说说话', target: '聊天' },
-])
 
 function refreshWeather() {
   void load(undefined, true)
@@ -102,10 +76,10 @@ onMounted(() => {
         <p class="hv-kicker">A LITTLE WORLD BUILT FOR YOU</p>
         <h2>常景琪</h2>
         <p class="hv-sub">今天也想把最好的，都给你。</p>
-        <button class="hv-days" type="button" @click="props.navigate('纪念日')">
+        <div class="hv-days">
           <Heart :size="14" fill="currentColor" />
           在一起的第 <b>{{ loveDays }}</b> 天
-        </button>
+        </div>
       </div>
     </section>
 
@@ -119,22 +93,11 @@ onMounted(() => {
 
     <p class="hv-greet">{{ dailyGreeting }}</p>
 
-    <section class="hv-entries" aria-label="功能入口">
-      <button
-        v-for="entry in entries"
-        :key="entry.label"
-        class="hv-entry"
-        type="button"
-        @click="props.navigate(entry.target)"
-      >
-        <span class="hv-entry-icon"><component :is="entry.icon" :size="20" :stroke-width="1.9" /></span>
-        <strong>{{ entry.label }}</strong>
-        <small>{{ entry.hint }}</small>
-        <em v-if="entry.label === '聊天' && unreadCount" class="hv-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</em>
-      </button>
-    </section>
+    <HomeAnniversaries />
 
-    <section class="hv-weather" :class="`tone-${reminder.tone}`" @click="props.navigate('天气')">
+    <HomeCalendarCard />
+
+    <section class="hv-weather" :class="`tone-${reminder.tone}`">
       <header class="hv-weather-head">
         <div class="hv-weather-place">
           <MapPin :size="13" />
@@ -154,18 +117,6 @@ onMounted(() => {
       </div>
       <p class="hv-reminder"><span>{{ reminder.icon }}</span>{{ reminder.text }}</p>
       <footer class="hv-weather-foot">Open-Meteo 实时数据 · 只看你这台设备</footer>
-    </section>
-
-    <section v-if="recentPhotos.length" class="hv-recent">
-      <header>
-        <h2>最近的回忆</h2>
-        <button type="button" @click="props.navigate('相册')">全部照片</button>
-      </header>
-      <div class="hv-recent-grid">
-        <button v-for="photo in recentPhotos" :key="photo.id" type="button" @click="props.navigate('相册')">
-          <img :src="photo.url" :alt="photo.mediaType === 'video' ? '最近的视频' : '最近的合影'" loading="lazy" decoding="async">
-        </button>
-      </div>
     </section>
 
     <p class="hv-sign">只属于王彬和常景琪的小小空间 ♡</p>
