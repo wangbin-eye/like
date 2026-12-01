@@ -236,7 +236,6 @@ onMounted(async () => {
   window.addEventListener('couple-space:activity', handleCoupleActivity)
   window.addEventListener('online', syncOnlineState)
   window.addEventListener('offline', syncOnlineState)
-  if (localStorage.getItem('couple-space-first-run-intro') !== '1') firstRunIntroVisible.value = true
   // Session restoration should never leave a blank shell indefinitely on a
   // slow or unavailable network; show the auth flow when restoration fails.
   // A rejected Supabase request used to abort this hook before appReady was
@@ -438,10 +437,8 @@ watch(activeNav, () => {
   <AppUpdatePrompt />
   <PwaInstallPrompt />
   <UploadQueuePanel />
-  <BrandSplash />
   <DeviceRoleGate v-if="!authVisible && appReady" />
   <DailyGreeting v-if="!authVisible && appReady" />
-  <FirstRunOnboarding v-if="firstRunIntroVisible" phase="intro" @complete="completeFirstRunIntro" />
   <div v-if="!appReady" class="app-loading"><Heart :size="28" fill="currentColor" /><span>正在打开我们的空间</span></div>
   <AuthFlow v-else-if="authVisible" @complete="authVisible = false" />
   <div v-else class="app-shell" :class="{ 'motion-reduced': !shouldAnimate }">
@@ -449,7 +446,6 @@ watch(activeNav, () => {
     <LoveSky />
     <div v-if="isOffline" class="offline-banner" role="status"><WifiOff :size="16" /><span>当前处于离线状态，恢复网络后会自动同步</span><button type="button" aria-label="重新检查网络" title="重新检查" @click="syncOnlineState"><RefreshCw :size="15" /></button></div>
     <AnniversaryReminderButton v-if="activeNav === '纪念日'" />
-    <FirstRunOnboarding v-if="firstRunChecklistVisible" phase="checklist" :display-name="profile?.displayName" :has-partner="Boolean(partnerMember)" :has-media="firstRunHasMedia" @complete="completeFirstRunChecklist" @upload-photo="openFirstPhotoUpload" @invite-partner="openInviteSettings" />
     <button v-if="messageToast" class="message-toast" type="button" @click="openChat"><MessageCircleHeart :size="20"/><span><strong>{{messageToast.sender}} 发来悄悄话</strong><small>{{messageToast.content}}</small></span><ChevronRight :size="17"/></button>
     <div v-if="liveStatus !== 'idle'" class="live-status-capsule" :class="{broadcasting: liveStatus === 'broadcasting'}">
       <span class="live-status-icon"><Radio :size="17" /></span>

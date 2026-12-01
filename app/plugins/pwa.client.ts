@@ -30,5 +30,7 @@ export default defineNuxtPlugin(() => {
     return
   }
 
+  const baseURL = useRuntimeConfig().app.baseURL || '/'
+  if (baseURL !== '/') return // 子路径部署（GitHub Pages）暂不启用 SW，避免 /sw.js 404
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined)
 })

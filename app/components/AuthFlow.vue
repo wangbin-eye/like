@@ -82,7 +82,6 @@ async function submitAuth() {
       if (!/^[a-zA-Z0-9_]{4,20}$/.test(username.value)) throw new Error('账号名需要 4-20 位字母、数字或下划线')
       if (password.value.length < 8) throw new Error('密码至少需要 8 位')
       if (mode.value === 'register') {
-        if (!displayName.value.trim()) throw new Error('请输入你的称呼')
         const result = await signUpWithAccount(displayName.value.trim() || username.value.trim(), username.value, password.value)
         generatedRecoveryCode.value = result.recoveryCode
       } else await signInWithAccount(username.value, password.value)
@@ -90,8 +89,7 @@ async function submitAuth() {
     }
     if (!email.value || password.value.length < 6) throw new Error('请输入有效邮箱，密码至少需要 6 位')
     if (mode.value === 'register') {
-      if (!displayName.value.trim()) throw new Error('请输入你的称呼')
-      await signUp(displayName.value.trim(), email.value.trim(), password.value)
+      await signUp(displayName.value.trim() || username.value.trim(), email.value.trim(), password.value)
     } else await signIn(email.value.trim(), password.value)
   } catch (error: any) { errorMessage.value = error.message || '操作失败，请稍后再试' }
 }

@@ -17,6 +17,16 @@ const stage = ref<CoupleStage>('signed-out')
 const loading = ref(false)
 const initialized = ref(false)
 const demoMode = ref(false)
+const DEMO_KEY = 'cs-demo-session'
+
+function saveDemoSession() {
+  if (!import.meta.client) return
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify({ profile: profile.value, stage: stage.value })) } catch {}
+}
+function clearDemoSession() {
+  if (!import.meta.client) return
+  try { localStorage.removeItem(DEMO_KEY) } catch {}
+}
 
 export function useCoupleAuth() {
   const { $supabase } = useNuxtApp()
@@ -43,7 +53,26 @@ export function useCoupleAuth() {
   async function initialize() {
     if (initialized.value || !import.meta.client) return
     initialized.value = true
-    if (!$supabase) return
+    if (!$supabase) {
+      const raw = import.meta.client ? localStorage.getItem(DEMO_KEY) : null
+      if (raw) {
+        try {
+          const saved = JSON.parse(raw)
+          if (saved?.profile) {
+            demoMode.value = true
+            profile.value = saved.profile
+            stage.value = saved.stage || 'paired'
+            return
+          }
+        } catch {}
+      }
+      // 没配置 Supabase 时不做注册门槛：直接进入一个本地空间
+      demoMode.value = true
+      profile.value = { id: 'local-user', email: 'local@device', displayName: '我', coupleId: 'demo-couple', partnerName: '常景琪' }
+      stage.value = 'paired'
+      saveDemoSession()
+      return
+    }
     const { data } = await $supabase.auth.getSession()
     user.value = data.session?.user || null
     if (user.value) await loadMembership(user.value.id, user.value.email || '')
@@ -61,6 +90,7 @@ export function useCoupleAuth() {
         demoMode.value = true
         profile.value = { id: 'demo-user', email, displayName: email.split('@')[0] || '小林' }
         stage.value = 'unpaired'
+        saveDemoSession()
         return
       }
       const { error } = await $supabase.auth.signInWithPassword({ email, password })
@@ -91,7 +121,16 @@ export function useCoupleAuth() {
   }
   async function signUpWithAccount(displayName: string, username: string, password: string) {
     loading.value = true
-    try { return await accountRequest({ action: 'register', displayName, username, password }) }
+    try {
+      if (!$supabase) {
+        demoMode.value = true
+        profile.value = { id: 'demo-user', email: accountEmail(username), displayName: displayName || username }
+        stage.value = 'unpaired'
+        saveDemoSession()
+        return { recoveryCode: '' }
+      }
+      return await accountRequest({ action: 'register', displayName, username, password })
+    }
     finally { loading.value = false }
   }
   async function recoverAccount(username: string, recoveryCode: string, newPassword: string) {
@@ -107,6 +146,7 @@ export function useCoupleAuth() {
         demoMode.value = true
         profile.value = { id: 'demo-user', email, displayName }
         stage.value = 'unpaired'
+        saveDemoSession()
         return
       }
       const { data, error } = await $supabase.auth.signUp({
@@ -145,6 +185,7 @@ export function useCoupleAuth() {
       if (!$supabase || demoMode.value) {
         profile.value = { ...profile.value!, coupleId: 'demo-couple', partnerName: '等待加入' }
         stage.value = 'paired'
+        saveDemoSession()
         return 'LOVE-7286'
       }
       const { data, error } = await $supabase.rpc('create_couple_with_invitation', {
@@ -164,6 +205,7 @@ export function useCoupleAuth() {
         if (code.trim().length < 6) throw new Error('邀请码至少需要 6 位')
         profile.value = { ...profile.value!, coupleId: 'demo-couple', partnerName: '小许' }
         stage.value = 'paired'
+        saveDemoSession()
         return
       }
       const { error } = await $supabase.rpc('accept_couple_invitation', { invitation_code: code.trim().toUpperCase() })
@@ -174,6 +216,7 @@ export function useCoupleAuth() {
 
   async function signOut() {
     if ($supabase) await $supabase.auth.signOut()
+    clearDemoSession()
     user.value = null
     profile.value = null
     stage.value = 'signed-out'
