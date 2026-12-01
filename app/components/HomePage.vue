@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { Crown, Heart, MapPin, RefreshCw, Sparkles } from '@lucide/vue'
+import { computed } from 'vue'
+import { Crown, Heart, Sparkles } from '@lucide/vue'
 import { useAnniversaries } from '../composables/useAnniversaries'
-import { buildWeatherReminder, useWeather, weatherIcon, weatherText } from '../composables/useWeather'
 
 const props = defineProps<{ navigate?: (label: string) => void }>()
 defineEmits<{ timeline: [] }>()
 
 const { loveDays } = useAnniversaries()
-const { place, snapshot, loading, load, restoreCache } = useWeather()
 const asset = useAsset()
 
 const GREETINGS = [
@@ -36,27 +34,6 @@ const greetingWord = computed(() => {
   return '晚上好'
 })
 const clockLabel = computed(() => `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
-const todayLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(now))
-
-const reminder = computed(() => buildWeatherReminder(snapshot.value))
-const weatherHeadline = computed(() => {
-  if (!snapshot.value) return loading.value ? '正在获取天气…' : '看看今天的天气'
-  return `${Math.round(snapshot.value.current.temperature)}° ${weatherText(snapshot.value.current.code)}`
-})
-const todayRange = computed(() => {
-  const today = snapshot.value?.daily?.[0]
-  return today ? `${Math.round(today.min)}° ~ ${Math.round(today.max)}°` : ''
-})
-const rainChance = computed(() => Math.round(snapshot.value?.daily?.[0]?.precipProbability ?? 0))
-
-function refreshWeather() {
-  void load(undefined, true)
-}
-
-onMounted(() => {
-  restoreCache()
-  void load()
-})
 </script>
 
 <template>
@@ -93,32 +70,6 @@ onMounted(() => {
 
     <p class="hv-greet">{{ dailyGreeting }}</p>
 
-    <HomeAnniversaries />
-
-    <HomeCalendarCard />
-
-    <section class="hv-weather" :class="`tone-${reminder.tone}`">
-      <header class="hv-weather-head">
-        <div class="hv-weather-place">
-          <MapPin :size="13" />
-          <span>{{ place?.name || '定位中' }}</span>
-        </div>
-        <button class="hv-refresh" type="button" aria-label="刷新天气" @click.stop="refreshWeather">
-          <RefreshCw :size="14" :class="{ spin: loading }" />
-        </button>
-      </header>
-      <div class="hv-weather-main">
-        <span class="hv-weather-emoji">{{ snapshot ? weatherIcon(snapshot.current.code, snapshot.current.isDay) : '🌤️' }}</span>
-        <div>
-          <strong>{{ weatherHeadline }}</strong>
-          <small v-if="todayRange">今天 {{ todayRange }} · 降雨 {{ rainChance }}%</small>
-          <small v-else>允许定位或手动选城市，就能看到真实天气</small>
-        </div>
-      </div>
-      <p class="hv-reminder"><span>{{ reminder.icon }}</span>{{ reminder.text }}</p>
-      <footer class="hv-weather-foot">Open-Meteo 实时数据 · 只看你这台设备</footer>
-    </section>
-
     <p class="hv-sign">只属于王彬和常景琪的小小空间 ♡</p>
   </main>
 </template>
@@ -133,45 +84,16 @@ onMounted(() => {
 .hv-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .hv-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,18,40,0) 38%,rgba(38,20,48,.42) 72%,rgba(30,14,40,.72) 100%)}
 .hv-hero-pill{position:absolute;z-index:2;top:14px;left:14px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(10px);color:#fff;font-size:10px;letter-spacing:1.6px;font-weight:700}
-.hv-hero-copy{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:0 18px 18px;color:#fff}
-.hv-kicker{margin:0 0 6px;font-size:9px;letter-spacing:2.6px;opacity:.82}
-.hv-hero-copy h2{margin:0;font-size:clamp(30px,9vw,38px);letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.35)}
-.hv-sub{margin:7px 0 14px;font-size:12.5px;opacity:.9}
-.hv-days{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border-radius:999px;padding:8px 15px;color:#fff;font-size:11.5px}
-.hv-days b{font-size:14px;margin:0 2px}
-.hv-welcome{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #f7e6ef;border-radius:20px;padding:13px 15px;box-shadow:0 10px 24px rgba(199,123,165,.1)}
-.hv-welcome-icon{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ffe9f3,#f2e9ff);color:#d177a1}
-.hv-welcome strong{display:block;font-size:14px;color:#4c3b49}
-.hv-welcome p{margin:3px 0 0;font-size:11px;color:#a6899b}
-.hv-greet{margin:0;padding:0 4px;font-size:12px;line-height:1.7;color:#9b7b8e}
-.hv-entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.hv-entry{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 11px;border-radius:19px;border:1px solid #fff;background:#fffbfd;box-shadow:0 8px 20px rgba(199,123,165,.12);text-align:left}
-.hv-entry-icon{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#ffe6f1,#f2e6ff);color:#b4597f;margin-bottom:4px}
-.hv-entry strong{font-size:13px;color:#5a3f4e}
-.hv-entry small{font-size:10px;color:#bb96a8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hv-badge{position:absolute;top:9px;right:9px;font-style:normal;font-size:9px;color:#fff;background:#ee6e9c;border-radius:999px;padding:2px 6px;font-weight:800}
-.hv-weather{border-radius:22px;padding:15px 16px;background:linear-gradient(140deg,#fff4f9,#f3ecff 75%,#fff7f1);border:1px solid #fff;box-shadow:0 10px 26px rgba(199,123,165,.14);cursor:pointer}
-.hv-weather.tone-rain{background:linear-gradient(140deg,#f3f7ff,#eef3ff 70%,#f7f2ff)}
-.hv-weather.tone-hot,.hv-weather.tone-sun{background:linear-gradient(140deg,#fff8ef,#fff2e6 70%,#fff6fb)}
-.hv-weather.tone-cold,.hv-weather.tone-snow{background:linear-gradient(140deg,#f2f8ff,#eaf3ff 70%,#f7f4ff)}
-.hv-weather-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.hv-weather-place{display:flex;align-items:center;gap:4px;font-size:11px;color:#a97e93}
-.hv-refresh{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.7);color:#a97e93;display:grid;place-items:center}
-.hv-weather-main{display:flex;align-items:center;gap:11px}
-.hv-weather-emoji{font-size:40px;line-height:1}
-.hv-weather-main strong{display:block;font-size:21px;color:#6c4359}
-.hv-weather-main small{display:block;margin-top:3px;font-size:11px;color:#a97e93}
-.hv-reminder{display:flex;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.72);font-size:12.5px;line-height:1.7;color:#7f4c64}
-.hv-weather-foot{margin:9px 0 0;font-size:9.5px;color:#c2a5b3;text-align:right}
-.hv-recent header{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
-.hv-recent h2{margin:0;font-size:14px;color:#8f4d6f}
-.hv-recent button{background:transparent;border:0;color:#b4839b;font-size:11px}
-.hv-recent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.hv-recent-grid button{padding:0;border:0;border-radius:14px;overflow:hidden;aspect-ratio:1;background:#f8e8f1}
-.hv-recent-grid img{width:100%;height:100%;object-fit:cover;display:block}
-.hv-sign{margin:2px 0 0;text-align:center;font-size:10.5px;color:#c3a4b3;letter-spacing:.6px}
-.spin{animation:hv-spin 1s linear infinite}
-@keyframes hv-spin{to{transform:rotate(360deg)}}
-@media(min-width:900px){.hv-hero{aspect-ratio:auto;min-height:440px}.hv-entries{grid-template-columns:repeat(6,minmax(0,1fr))}.home-v2{max-width:1080px;margin:0 auto}}
-@media(max-width:390px){.hv-hero-copy{padding:0 14px 15px}.hv-entries{gap:7px}.hv-entry{padding:10px 9px}.hv-entry strong{font-size:12px}.hv-title{font-size:20px}}
+.hv-hero-copy{position:absolute;z-index:2;left:18px;right:18px;bottom:18px;color:#fff}
+.hv-kicker{margin:0;font-size:9px;letter-spacing:2px;opacity:.86;font-weight:700}
+.hv-hero-copy h2{margin:6px 0 0;font-size:clamp(28px,8.4vw,36px);font-weight:900;letter-spacing:1px}
+.hv-sub{margin:6px 0 0;font-size:11.5px;opacity:.92}
+.hv-days{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);font-size:10.5px;font-weight:700;backdrop-filter:blur(8px)}
+.hv-days b{margin:0 2px;font-size:14px;font-weight:900}
+.hv-welcome{display:flex;align-items:center;gap:11px;padding:13px 15px;border-radius:22px;background:#fffdfe;border:1px solid #f6e5f1;box-shadow:0 12px 26px rgba(190,140,180,.12)}
+.hv-welcome-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#ffdcea,#f1e0ff);color:#c169a4}
+.hv-welcome strong{display:block;font-size:12.5px;color:#3f3340;font-weight:800}
+.hv-welcome p{margin:3px 0 0;font-size:10.5px;color:#a394a2}
+.hv-greet{margin:0 2px;font-size:11.5px;line-height:1.7;color:#7d6b80}
+.hv-sign{margin:6px 0 0;text-align:center;font-size:9.5px;color:#c0adbd}
 </style>

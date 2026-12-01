@@ -4,7 +4,6 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/nunito-sans'
 import HomePage from './components/HomePage.vue'
 import WeatherView from './components/WeatherView.vue'
-import DeviceRoleGate from './components/DeviceRoleGate.vue'
 import DailyGreeting from './components/DailyGreeting.vue'
 import {
   Activity,
@@ -43,6 +42,9 @@ const ListenTogetherView = defineAsyncComponent(() => import('./components/Liste
 
 const navItems = [
   { label: '首页', icon: Home },
+  { label: '纪念日', icon: CalendarDays },
+  { label: '日历', icon: Calendar },
+  { label: '天气', icon: CloudSun },
   { label: '时光', icon: History },
   { label: '我的', icon: UserRound },
 ]
@@ -437,7 +439,6 @@ watch(activeNav, () => {
   <AppUpdatePrompt />
   <PwaInstallPrompt />
   <UploadQueuePanel />
-  <DeviceRoleGate v-if="!authVisible && appReady" />
   <DailyGreeting v-if="!authVisible && appReady" />
   <div v-if="!appReady" class="app-loading"><Heart :size="28" fill="currentColor" /><span>正在打开我们的空间</span></div>
   <AuthFlow v-else-if="authVisible" @complete="authVisible = false" />
@@ -445,7 +446,6 @@ watch(activeNav, () => {
     <NuxtRouteAnnouncer />
     <LoveSky />
     <div v-if="isOffline" class="offline-banner" role="status"><WifiOff :size="16" /><span>当前处于离线状态，恢复网络后会自动同步</span><button type="button" aria-label="重新检查网络" title="重新检查" @click="syncOnlineState"><RefreshCw :size="15" /></button></div>
-    <AnniversaryReminderButton v-if="activeNav === '纪念日'" />
     <button v-if="messageToast" class="message-toast" type="button" @click="openChat"><MessageCircleHeart :size="20"/><span><strong>{{messageToast.sender}} 发来悄悄话</strong><small>{{messageToast.content}}</small></span><ChevronRight :size="17"/></button>
     <div v-if="liveStatus !== 'idle'" class="live-status-capsule" :class="{broadcasting: liveStatus === 'broadcasting'}">
       <span class="live-status-icon"><Radio :size="17" /></span>
@@ -490,12 +490,15 @@ watch(activeNav, () => {
       <div ref="pageStageRef" :key="activeNav" class="page-stage">
     <HomePage v-if="activeNav === '首页'" :navigate="selectNav" @timeline="openTimelineComposer" />
     <main v-else-if="activeNav === '时光'" class="main-content"><NuxtErrorBoundary :key="pageRenderKey" @error="pageError = $event.message"><Suspense><LazyTimelineView ref="timelineRef" @back="selectNav('首页')" /><template #fallback><div class="page-skeleton"><i /><i /><i /></div></template></Suspense><template #error><div class="page-error"><h2>时光轴暂时无法打开</h2><p>{{ pageError }}</p><button type="button" @click="retryPage">重新加载</button></div></template></NuxtErrorBoundary></main>
+    <main v-else-if="activeNav === '纪念日'" class="main-content"><AnniversaryPage /></main>
+    <main v-else-if="activeNav === '日历'" class="main-content"><CalendarPage /></main>
+    <main v-else-if="activeNav === '天气'" class="main-content"><WeatherView /></main>
     <main v-else-if="activeNav === '我的'" class="main-content"><ProfileView /></main>
     <main v-else class="main-content" />
       </div>
     </Transition>
 
-    <nav class="mobile-nav glass-panel" style="background:#fffafd !important;background-image:none !important;border:1px solid #f4e0ec !important;box-shadow:0 -8px 28px rgba(120,78,106,.14) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important" aria-label="手机主要导航">
+    <nav class="mobile-nav glass-panel" style="background:var(--nav-bg,#fffafd) !important;background-image:none !important;border:1px solid var(--nav-border,#f4e0ec) !important;box-shadow:0 -8px 28px var(--nav-shadow,rgba(120,78,106,.14)) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important" aria-label="手机主要导航">
       <button
         v-for="item in navItems"
         :key="item.label"
@@ -564,14 +567,20 @@ watch(activeNav, () => {
   --line: rgba(170, 130, 90, 0.18);
 }
 :root[data-theme='starry'] {
-  --bg: #f5f7ff;
-  --pink: #6f86e8;
-  --pink-soft: #e3e9ff;
-  --lavender: #5468cf;
-  --lavender-soft: #dfe5ff;
-  --ink: #2a3150;
-  --muted: #7b86a6;
-  --line: rgba(90, 110, 200, 0.16);
+  --nav-bg: #151b33;
+  --nav-border: #2a3253;
+  --nav-shadow: rgba(0, 0, 0, 0.5);
+  --bg: #0d1226;
+  --surface: rgba(26, 32, 58, 0.86);
+  --surface-solid: #171d36;
+  --pink: #8fa2ff;
+  --pink-soft: #1e2648;
+  --lavender: #7b8cf0;
+  --lavender-soft: #1b2244;
+  --ink: #e8ecff;
+  --muted: #9aa4cd;
+  --line: rgba(150, 168, 245, 0.2);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 :root[data-theme='dream'] .app-shell {
   background:
@@ -587,9 +596,9 @@ watch(activeNav, () => {
 }
 :root[data-theme='starry'] .app-shell {
   background:
-    radial-gradient(circle at 92% 8%, rgba(176, 195, 250, 0.6), transparent 28%),
-    radial-gradient(circle at 12% 84%, rgba(198, 186, 245, 0.6), transparent 32%),
-    linear-gradient(160deg, #f7f9ff, #eaefff 62%, #f8faff);
+    radial-gradient(circle at 88% 4%, rgba(64, 82, 158, 0.55) 0, transparent 30%),
+    radial-gradient(circle at 8% 78%, rgba(96, 66, 150, 0.45) 0, transparent 34%),
+    linear-gradient(165deg, #0b1022 0%, #131a33 55%, #0d1226 100%);
 }
 
 * { box-sizing: border-box; }
@@ -1209,8 +1218,69 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 }
 :root[data-theme='starry'] .app-shell {
   background:
-    radial-gradient(circle at 82% 6%, rgba(158, 178, 244, .6) 0, transparent 24%),
-    radial-gradient(circle at 12% 20%, rgba(176, 160, 240, .48) 0, transparent 30%),
-    linear-gradient(160deg, #f6f8ff 0%, #e8edff 55%, #f7f9ff 100%) !important;
+    radial-gradient(circle at 82% 6%, rgba(120, 140, 240, .3) 0, transparent 26%),
+    radial-gradient(circle at 12% 20%, rgba(150, 120, 240, .24) 0, transparent 32%),
+    linear-gradient(160deg, #0b1022 0%, #141b36 55%, #0d1226 100%) !important;
+}
+:root[data-theme='starry'] body { background: #0d1226 !important; }
+:root[data-theme='starry'] .mobile-nav,
+:root[data-theme='starry'] .mobile-nav.glass-panel {
+  background: #151b33 !important;
+  border-color: #2a3253 !important;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, .5) !important;
+}
+:root[data-theme='starry'] .mobile-nav-button { color: #8e9ac6 !important; }
+:root[data-theme='starry'] .mobile-nav-button.active {
+  color: #eef1ff !important;
+  background: linear-gradient(135deg, #3a4272, #4c3c74) !important;
+}
+:root[data-theme='starry'] .sidebar { background: #151b33 !important; border-color: #2a3253 !important; }
+:root[data-theme='starry'] .nav-button { color: #98a3cd !important; }
+:root[data-theme='starry'] .nav-button.active { color: #101528 !important; background: linear-gradient(135deg, #9fb0ff, #c3a8ff) !important; }
+:root[data-theme='starry'] :is(.hv-welcome, .an-hero, .an-unit, .cal-card, .cal-tabs, .cal-day, .pv-space, .pv-theme, .pv-owner, .pv-stats, .pv-swatch, .ha-card, .hc-card, .glass-panel) {
+  background: #171d36 !important;
+  border-color: #2a3253 !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .4) !important;
+}
+:root[data-theme='starry'] :is(.an-hero, .cal-day) {
+  background: linear-gradient(150deg, #1a2242, #201a3c 60%, #151b33) !important;
+}
+:root[data-theme='starry'] .an-unit { background: #1d2544 !important; border-color: #313a63 !important; }
+:root[data-theme='starry'] .cal-arrows button { background: #1d2544 !important; border-color: #313a63 !important; color: #b7c1ea !important; }
+:root[data-theme='starry'] .cal-tabs button { color: #98a3cd !important; }
+:root[data-theme='starry'] .cal-tabs button.active { background: linear-gradient(135deg, #3b4478, #4a3a72) !important; color: #eef1ff !important; }
+:root[data-theme='starry'] :is(.hv-title, .hv-welcome strong, .an-head h1, .an-sub, .cal-head h1, .cal-bar strong, .cal-cell, .pv-title, .pv-space h2, .pv-owner-copy strong, .pv-swatch strong, .pv-stats b, .cal-day-num, .cal-day-month, .cal-day-tip, .cal-day-weekday, .ha-head h2, .hc-head h2) {
+  color: #e8ecff !important;
+}
+:root[data-theme='starry'] :is(.hv-greet, .hv-welcome p, .pv-space-sub, .pv-owner-copy small, .pv-swatch small, .pv-stats span, .an-since, .cal-foot, .cal-week, .cal-week small, .an-kicker, .cal-kicker, .hv-made, .hv-sign) {
+  color: #9aa4cd !important;
+}
+:root[data-theme='starry'] .cal-cell.out { color: #5a648c !important; }
+:root[data-theme='starry'] .cal-cell.today { background: linear-gradient(135deg, #3a4272, #4c3c74) !important; color: #ffffff !important; }
+:root[data-theme='starry'] .an-badge,
+:root[data-theme='starry'] .cal-badge { background: #1d2544 !important; border-color: #313a63 !important; color: #a9b6ea !important; }
+:root[data-theme='starry'] :is(.memory-card, .timeline-summary, .love-counter, .progress-panel, .timeline-header) :is(h1, h2, strong, p, span, small) { color: #e2e7ff !important; }
+:root[data-theme='starry'] :is(.memory-card, .timeline-summary, .love-counter, .progress-panel) {
+  background: #171d36 !important;
+  border-color: #2a3253 !important;
+}
+
+/* 浅色主题也把强调色铺到导航，避免「换了跟没换一样」 */
+:root[data-theme='dream'] .mobile-nav-button.active {
+  background: linear-gradient(135deg, #d9c4fb, #f0ddff) !important;
+  color: #57268c !important;
+}
+:root[data-theme='dream'] .hv-days,
+:root[data-theme='dream'] .cal-tabs button.active {
+  background: linear-gradient(135deg, #c9a8f5, #e6ccff) !important;
+  color: #4d1f7d !important;
+}
+:root[data-theme='cream'] .mobile-nav-button.active {
+  background: linear-gradient(135deg, #f4dcc0, #fdefdc) !important;
+  color: #84552a !important;
+}
+:root[data-theme='cream'] .cal-tabs button.active {
+  background: linear-gradient(135deg, #f0d5b4, #fdf0de) !important;
+  color: #7d4f26 !important;
 }
 </style>

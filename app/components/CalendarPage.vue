@@ -1,0 +1,194 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { useAnniversaries } from '../composables/useAnniversaries'
+
+const { anniversaries, loadAnniversaries } = useAnniversaries()
+
+type ViewMode = '月' | '周' | '日'
+const view = ref<ViewMode>('月')
+const cursor = ref(new Date())
+const today = new Date()
+
+const WEEK = ['日', '一', '二', '三', '四', '五', '六']
+
+const marks = computed(() => {
+  const set: string[] = []
+  for (const item of anniversaries.value) set.push(item.eventDate.slice(5))
+  return set
+})
+
+const monthLabel = computed(() => `${cursor.value.getFullYear()}年${cursor.value.getMonth() + 1}月`)
+
+function isToday(d: Date) {
+  return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()
+}
+
+const monthCells = computed(() => {
+  const year = cursor.value.getFullYear()
+  const month = cursor.value.getMonth()
+  const startPad = new Date(year, month, 1).getDay()
+  const total = new Date(year, month + 1, 0).getDate()
+  const prevTotal = new Date(year, month, 0).getDate()
+  const list: { key: string; day: number; out: boolean; today: boolean; mark: boolean; date: Date }[] = []
+  for (let i = startPad - 1; i >= 0; i -= 1) {
+    const d = new Date(year, month - 1, prevTotal - i)
+    list.push({ key: `p${i}`, day: prevTotal - i, out: true, today: false, mark: false, date: d })
+  }
+  for (let d = 1; d <= total; d += 1) {
+    const date = new Date(year, month, d)
+    const key = `${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    list.push({ key: `c${d}`, day: d, out: false, today: isToday(date), mark: marks.value.includes(key), date })
+  }
+  let next = 1
+  while (list.length % 7 !== 0) {
+    const date = new Date(year, month + 1, next)
+    list.push({ key: `n${next}`, day: next, out: true, today: false, mark: false, date })
+    next += 1
+  }
+  return list
+})
+
+const weekCells = computed(() => {
+  const base = new Date(cursor.value)
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay())
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+    const key = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    return { key, day: date.getDate(), today: isToday(date), mark: marks.value.includes(key), date }
+  })
+})
+
+const dayLabel = computed(() => {
+  const d = cursor.value
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+})
+
+const dayWeekday = computed(() => `星期${WEEK[cursor.value.getDay()]}`)
+
+function shift(step: number) {
+  if (view.value === '日') cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth(), cursor.value.getDate() + step)
+  else if (view.value === '周') cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth(), cursor.value.getDate() + step * 7)
+  else cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth() + step, 1)
+}
+
+function jumpToday() { cursor.value = new Date() }
+
+function pick(date: Date) {
+  cursor.value = new Date(date)
+  if (view.value === '日') return
+}
+
+onMounted(() => { void loadAnniversaries() })
+</script>
+
+<template>
+  <main class="main-content cal-page">
+    <header class="cal-head">
+      <span class="cal-badge"><CalendarDays :size="18" /></span>
+      <div>
+        <p class="cal-kicker">OUR SHARED TIME</p>
+        <h1>共享日历</h1>
+      </div>
+    </header>
+
+    <div class="cal-bar">
+      <div class="cal-arrows">
+        <button type="button" aria-label="上一页" @click="shift(-1)"><ChevronLeft :size="16" /></button>
+        <button type="button" class="cal-today-btn" @click="jumpToday">今天</button>
+        <button type="button" aria-label="下一页" @click="shift(1)"><ChevronRight :size="16" /></button>
+      </div>
+      <strong>{{ view === '日' ? dayLabel : monthLabel }}</strong>
+    </div>
+
+    <div class="cal-tabs" role="tablist">
+      <button
+        v-for="mode in (['月', '周', '日'] as ViewMode[])"
+        :key="mode"
+        type="button"
+        role="tab"
+        :aria-selected="view === mode"
+        :class="{ active: view === mode }"
+        @click="view = mode"
+      >{{ mode }}</button>
+    </div>
+
+    <section v-if="view === '月'" class="cal-card" aria-label="月历">
+      <div class="cal-week cal-week-head" aria-hidden="true">
+        <span v-for="w in WEEK" :key="w">{{ w }}</span>
+      </div>
+      <div class="cal-grid">
+        <button
+          v-for="cell in monthCells"
+          :key="cell.key"
+          type="button"
+          class="cal-cell"
+          :class="{ out: cell.out, today: cell.today }"
+          @click="pick(cell.date)"
+        >
+          {{ cell.day }}
+          <i v-if="cell.mark" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+
+    <section v-else-if="view === '周'" class="cal-card" aria-label="周历">
+      <div class="cal-week">
+        <span v-for="(w, i) in WEEK" :key="w">{{ w }}<small>{{ weekCells[i]!.day }}</small></span>
+      </div>
+      <div class="cal-grid cal-grid-week">
+        <button
+          v-for="cell in weekCells"
+          :key="cell.key"
+          type="button"
+          class="cal-cell"
+          :class="{ today: cell.today }"
+          @click="pick(cell.date)"
+        >
+          {{ cell.day }}
+          <i v-if="cell.mark" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+
+    <section v-else class="cal-day" aria-label="单日">
+      <p class="cal-day-weekday">{{ dayWeekday }}</p>
+      <p class="cal-day-num">{{ cursor.getDate() }}</p>
+      <p class="cal-day-month">{{ cursor.getFullYear() }}年{{ cursor.getMonth() + 1 }}月</p>
+      <p class="cal-day-tip">{{ isToday(cursor) ? '就是今天呀' : '这一天还没有安排' }}</p>
+    </section>
+
+    <p class="cal-foot">粉色小点 = 纪念日</p>
+  </main>
+</template>
+
+<style scoped>
+.cal-page{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.cal-head{display:flex;align-items:center;gap:11px}
+.cal-badge{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#fff;border:1px solid #f3e1ef;box-shadow:0 8px 18px rgba(190,140,180,.16);color:#a24a9b}
+.cal-kicker{margin:0;font-size:9px;letter-spacing:2.2px;color:#b48fb0;font-weight:800}
+.cal-head h1{margin:3px 0 0;font-size:clamp(24px,6.6vw,30px);font-weight:900;color:#3d2547}
+.cal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-arrows{display:flex;align-items:center;gap:8px}
+.cal-arrows button{height:36px;min-width:36px;padding:0 10px;border-radius:12px;border:1px solid #f4e3ef;background:#fff;color:#8a5f92;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px rgba(190,150,180,.14)}
+.cal-today-btn{font-size:11px;font-weight:800;color:#a3497f}
+.cal-bar strong{font-size:12.5px;font-weight:800;color:#5b3f63}
+.cal-tabs{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:#fff;border:1px solid #f4e4ef;width:fit-content;box-shadow:0 6px 16px rgba(190,150,180,.12)}
+.cal-tabs button{min-width:52px;height:32px;border:0;border-radius:10px;background:transparent;font-size:11.5px;font-weight:800;color:#9b86a0;cursor:pointer}
+.cal-tabs button.active{background:linear-gradient(135deg,#e9d6fb,#fbd6e7);color:#7a3f86}
+.cal-card{padding:14px 12px;border-radius:24px;background:#fffdfe;border:1px solid #f6e6f1;box-shadow:0 14px 32px rgba(170,120,160,.14)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:9.5px;color:#bda6bb;font-weight:800}
+.cal-week small{display:block;margin-top:2px;font-size:9px;color:#c9b6c6}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px}
+.cal-cell{position:relative;height:40px;border:0;background:transparent;border-radius:12px;font-size:12.5px;font-weight:700;color:#584a5c;cursor:pointer}
+.cal-cell.out{color:#cbbfcc}
+.cal-cell.today{background:linear-gradient(135deg,#e7d3fb,#fbd4e6);color:#7b2f76;font-weight:900}
+.cal-cell i{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#ef7ba9}
+.cal-grid-week .cal-cell{height:52px}
+.cal-day{padding:26px 18px;border-radius:24px;text-align:center;background:linear-gradient(150deg,#fffdfe,#fdf0f7 60%,#f4ecff);border:1px solid #f7e6f1;box-shadow:0 16px 34px rgba(170,120,160,.15)}
+.cal-day-weekday{margin:0;font-size:11px;letter-spacing:1.6px;color:#a98fa9;font-weight:800}
+.cal-day-num{margin:6px 0 0;font-size:56px;font-weight:900;line-height:1;color:#a34a8f}
+.cal-day-month{margin:8px 0 0;font-size:11px;color:#9c8aa0}
+.cal-day-tip{margin:14px 0 0;font-size:11px;color:#b09ab0}
+.cal-foot{margin:0 2px;font-size:9px;color:#c0adbd}
+</style>
