@@ -1249,7 +1249,7 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] .sidebar { background: #151b33 !important; border-color: #2a3253 !important; }
 :root[data-theme='starry'] .nav-button { color: #98a3cd !important; }
 :root[data-theme='starry'] .nav-button.active { color: #101528 !important; background: linear-gradient(135deg, #9fb0ff, #c3a8ff) !important; }
-:root[data-theme='starry'] :is(.hv-welcome, .an-hero, .an-unit, .cal-card, .cal-tabs, .cal-day, .pv-space, .pv-theme, .pv-owner, .pv-stats, .pv-swatch, .ha-card, .hc-card, .glass-panel) {
+:root[data-theme='starry'] :is(.hv-welcome, .an-hero, .an-unit, .cal-card, .cal-tabs, .cal-day, .pv-space, .pv-theme, .pv-owner, .pv-stats, .pv-stat, .pv-swatch, .ha-card, .hc-card, .glass-panel) {
   background: #171d36 !important;
   border-color: #2a3253 !important;
   box-shadow: 0 14px 34px rgba(0, 0, 0, .4) !important;
@@ -1261,10 +1261,10 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] .cal-arrows button { background: #1d2544 !important; border-color: #313a63 !important; color: #b7c1ea !important; }
 :root[data-theme='starry'] .cal-tabs button { color: #98a3cd !important; }
 :root[data-theme='starry'] .cal-tabs button.active { background: linear-gradient(135deg, #3b4478, #4a3a72) !important; color: #eef1ff !important; }
-:root[data-theme='starry'] :is(.hv-title, .hv-welcome strong, .an-head h1, .an-sub, .cal-head h1, .cal-bar strong, .cal-cell, .pv-title, .pv-space h2, .pv-owner-copy strong, .pv-swatch strong, .pv-stats b, .cal-day-num, .cal-day-month, .cal-day-tip, .cal-day-weekday, .ha-head h2, .hc-head h2) {
+:root[data-theme='starry'] :is(.hv-title, .hv-welcome strong, .an-head h1, .an-sub, .cal-head h1, .cal-bar strong, .cal-cell, .pv-title, .pv-space h2, .pv-owner-copy strong, .pv-swatch strong, .pv-stats b, .pv-stat b, .pv-stat span, .pv-foot p, .cal-day-num, .cal-day-month, .cal-day-tip, .cal-day-weekday, .ha-head h2, .hc-head h2) {
   color: #e8ecff !important;
 }
-:root[data-theme='starry'] :is(.hv-greet, .hv-welcome p, .pv-space-sub, .pv-owner-copy small, .pv-swatch small, .pv-stats span, .an-since, .cal-foot, .cal-week, .cal-week small, .an-kicker, .cal-kicker, .hv-made, .hv-sign) {
+:root[data-theme='starry'] :is(.hv-greet, .hv-welcome p, .pv-space-sub, .pv-owner-copy small, .pv-swatch small, .pv-stats span, .pv-stat small, .pv-foot small, .an-since, .cal-foot, .cal-week, .cal-week small, .an-kicker, .cal-kicker, .hv-made, .hv-sign) {
   color: #9aa4cd !important;
 }
 :root[data-theme='starry'] .cal-cell.out { color: #5a648c !important; }
@@ -1290,6 +1290,12 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] .cal-fest li b { background: linear-gradient(135deg, #3a4272, #4c3c74) !important; color: #e6dcff !important; }
 :root[data-theme='starry'] :is(.cal-chip, .cal-chip.k-lunar, .cal-chip.k-love) { background: #1d2544 !important; border-color: #313a63 !important; color: #c9b6e8 !important; }
 :root[data-theme='starry'] .pv-avatar-cam { background: #232b4d !important; border-color: #3a4370 !important; color: #cbb3e8 !important; }
+:root[data-theme='starry'] :is(.pv-next, .pv-mood) { background: #171d36 !important; border-color: #2a3253 !important; box-shadow: 0 14px 30px rgba(0, 0, 0, .38) !important; }
+:root[data-theme='starry'] :is(.pv-next-num, .pv-mood-list li) { background: #1b2240 !important; border-color: #313a63 !important; }
+:root[data-theme='starry'] .pv-mood-emoji { background: #232b4d !important; border-color: #313a63 !important; }
+:root[data-theme='starry'] :is(.pv-next-copy strong, .pv-mood h2, .pv-mood-copy strong) { color: #e8ecff !important; }
+:root[data-theme='starry'] :is(.pv-next-copy span, .pv-next-copy small, .pv-mood header span, .pv-mood-copy small, .pv-mood-list em, .pv-mood-empty) { color: #9aa4cd !important; }
+:root[data-theme='starry'] :is(.pv-next-num b, .pv-stat b) { color: #f3a3c4 !important; }
 :root[data-theme='starry'] :is(.an-ribbon, .an-track) { background: rgba(35, 43, 77, .8) !important; border-color: #313a63 !important; }
 :root[data-theme='starry'] .an-unit .an-digit { color: #cbb5ff !important; }
 :root[data-theme='starry'] .an-unit.days .an-digit { color: #e6d2ff !important; }

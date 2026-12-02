@@ -16,6 +16,8 @@ export const MOODS: { id: MoodId; emoji: string; label: string; hint: string }[]
 
 const todayMood = ref<MoodRecord | null>(null)
 const loading = ref(false)
+const totalCheckins = ref(0)
+const recent = ref<{ mood: MoodId; note: string; date: string; userId: string }[]>([])
 const saving = ref(false)
 let channel: any = null
 let loaded = false
@@ -105,6 +107,39 @@ export function useMoodCheckin() {
     }
   }
 
+  async function loadStats() {
+    if (!import.meta.client) return
+    if (!$supabase || demoMode.value || !profile.value?.coupleId) {
+      totalCheckins.value = 0
+      return
+    }
+    const { count } = await $supabase
+      .from('mood_checkins')
+      .select('id', { count: 'exact', head: true })
+      .eq('couple_id', profile.value.coupleId)
+    totalCheckins.value = count || 0
+  }
+
+  async function loadRecent() {
+    if (!import.meta.client) return
+    if (!$supabase || demoMode.value || !profile.value?.coupleId) {
+      recent.value = []
+      return
+    }
+    const { data } = await $supabase
+      .from('mood_checkins')
+      .select('mood, note, mood_date, user_id')
+      .eq('couple_id', profile.value.coupleId)
+      .order('mood_date', { ascending: false })
+      .limit(4)
+    recent.value = ((data || []) as any[]).map(row => ({
+      mood: row.mood,
+      note: row.note || '',
+      date: row.mood_date,
+      userId: row.user_id,
+    }))
+  }
+
   async function subscribe() {
     if (!$supabase || demoMode.value || channel || !profile.value?.coupleId) return
     const coupleId = profile.value.coupleId
@@ -134,5 +169,7 @@ export function useMoodCheckin() {
     })
   }
 
-  return { todayMood, loading, saving, load, submit, subscribe, disconnect }
+  return { todayMood, loading, saving, totalCheckins, recent, load, loadStats, loadRecent, submit, subscribe, disconnect }
 }
+
+
