@@ -145,18 +145,18 @@ watch(() => profile.value?.coupleId, (coupleId) => {
     <section class="pv-stats3" aria-label="我们的数据">
       <div class="pv-stat">
         <b>{{ months }}</b>
-        <span>一起走过</span>
-        <small>个月</small>
+        <span>个月</span>
+        <small>一起走过</small>
       </div>
       <div class="pv-stat">
         <b>{{ totalCheckins }}</b>
-        <span>心情打卡</span>
-        <small>次</small>
+        <span>次</span>
+        <small>心情打卡</small>
       </div>
       <div class="pv-stat">
         <b>{{ toThousand }}</b>
-        <span>到第 1000 天</span>
-        <small>还差</small>
+        <span>天</span>
+        <small>到第 1000 天</small>
       </div>
     </section>
 
