@@ -1,24 +1,15 @@
 {
   "name": "CoupleSpace",
   "version": "1.0.1",
-  "description": "Love小家情侣共同空间桌面客户端",
-  "author": "缐廷华",
-  "main": "desktop/main.cjs",
-  "type": "module",
+  "description": "常景琪的专属时光 · 情侣共同空间",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
-    "android:sync": "npm run generate && cap sync android",
-    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
     "update:manifest": "node scripts/write-app-update-manifest.mjs",
     "preview": "nuxt preview",
-    "desktop:dev": "electron desktop/main.cjs",
-    "desktop:exe": "electron-builder --win nsis",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:e2e": "playwright test",
     "postinstall": "node scripts/patch-lucide-context.cjs && nuxt prepare"
   },
   "dependencies": {
