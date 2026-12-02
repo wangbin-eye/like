@@ -25,7 +25,7 @@ export default defineNuxtConfig({
       link: [
         { rel: 'manifest', href: `${appBase}/manifest.webmanifest` },
         { rel: 'icon', href: `${appBase}/favicon.ico` },
-        { rel: 'apple-touch-icon', href: `${appBase}/desktop-icon.png` },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: `${appBase}/apple-touch-icon.png` },
       ],
     },
   },
