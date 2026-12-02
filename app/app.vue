@@ -285,9 +285,9 @@ function maybeShowOpeningToast() {
   const day = new Date().toISOString().slice(0, 10)
   if (localStorage.getItem(OPENING_TOAST_KEY) === day) return
   const list = messages.value
-  if (!list.length) return
   localStorage.setItem(OPENING_TOAST_KEY, day)
-  showMessageToast(list[list.length - 1] as any)
+  if (list.length) showMessageToast(list[list.length - 1] as any)
+  else showMessageToast({ content: '小傻瓜，天天开心哦~' })
 }
 
 watch(() => messages.value.length, (length, previousLength) => {
