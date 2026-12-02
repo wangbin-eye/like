@@ -112,13 +112,18 @@ export function useCoupleAuth() {
 
   const accountEmail = (username: string) => `account.${username.trim().toLowerCase()}@users.love-home.invalid`
   async function signInWithAccount(username: string, password: string) { return signIn(accountEmail(username), password) }
-  async function accountRequest(body: Record<string, string>) {
-    if (!$supabase) throw new Error('Supabase 尚未配置')
-    const { data, error } = await $supabase.functions.invoke('account-auth', { body })
-    if (error) { let detail = ''; try { detail = (await (error as any).context?.clone().json())?.error || '' } catch {} throw new Error(detail || error.message) }
-    if (data?.error) throw new Error(data.error)
-    return data
+
+  function friendlyAuthError(message: string) {
+    const text = String(message || '')
+    if (/already registered|already exists|User already/i.test(text)) return '这个账号名已经被占用了，换一个试试'
+    if (/Invalid login credentials/i.test(text)) return '账号名或密码不对，再核对一下'
+    if (/Password should be at least/i.test(text)) return '密码太短了，至少 8 位'
+    if (/Email address .* is invalid/i.test(text)) return '账号名只能用 4-20 位字母、数字或下划线'
+    if (/rate limit|too many/i.test(text)) return '尝试次数太多，等一两分钟再试'
+    return text
   }
+
+  // 不依赖云端函数：直接用「账号名 → 固定邮箱」的方式在前端注册
   async function signUpWithAccount(displayName: string, username: string, password: string) {
     loading.value = true
     try {
@@ -129,14 +134,20 @@ export function useCoupleAuth() {
         saveDemoSession()
         return { recoveryCode: '' }
       }
-      return await accountRequest({ action: 'register', displayName, username, password })
+      const { data, error } = await $supabase.auth.signUp({
+        email: accountEmail(username),
+        password,
+        options: { data: { display_name: displayName || username, username } },
+      })
+      if (error) throw new Error(friendlyAuthError(error.message))
+      if (!data.session) throw new Error('注册成功，但还需要邮箱验证。请把「确认电子邮件」关掉后再注册一次。')
+      return { recoveryCode: '' }
     }
     finally { loading.value = false }
   }
-  async function recoverAccount(username: string, recoveryCode: string, newPassword: string) {
-    loading.value = true
-    try { await accountRequest({ action: 'recover', username, recoveryCode, newPassword }) }
-    finally { loading.value = false }
+
+  async function recoverAccount(_username: string, _recoveryCode: string, _newPassword: string) {
+    throw new Error('恢复码功能暂未开放，忘记密码请联系我帮你重置')
   }
 
   async function signUp(displayName: string, email: string, password: string) {
