@@ -1303,6 +1303,19 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] .hv-today-next { color: #f3a3c4 !important; }
 :root[data-theme='starry'] .hv-note-mark { color: #4a5384 !important; }
 :root[data-theme='starry'] .hv-note-seal { background: #232b4d !important; border-color: #3a4370 !important; color: #e6a8c8 !important; }
+:root[data-theme='starry'] .mo-card {
+  background: linear-gradient(150deg, #1b2240, #201a3c 60%, #171d36) !important;
+  border-color: #313a63 !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .42) !important;
+}
+:root[data-theme='starry'] .mo-card::after { border-color: #333d6b !important; }
+:root[data-theme='starry'] :is(.mo-head h3, .mo-label, .mo-done-copy strong) { color: #e2d6f2 !important; }
+:root[data-theme='starry'] :is(.mo-ask, .mo-done-copy p, .mo-done-copy small, .mo-head span) { color: #9aa4cd !important; }
+:root[data-theme='starry'] .mo-opt { background: #1d2544 !important; border-color: #313a63 !important; }
+:root[data-theme='starry'] .mo-opt.active { border-color: #6c5a9e !important; box-shadow: 0 10px 22px rgba(0, 0, 0, .4) !important; }
+:root[data-theme='starry'] .mo-editor input { background: #1d2544 !important; border-color: #313a63 !important; color: #e6e9ff !important; }
+:root[data-theme='starry'] .mo-editor input::placeholder { color: #7c86b3 !important; }
+:root[data-theme='starry'] .mo-done-emoji { background: linear-gradient(160deg, #242c52, #1d2544) !important; border-color: #3a4370 !important; }
 
 /* 浅色主题也把强调色铺到导航，避免「换了跟没换一样」 */
 :root[data-theme='dream'] .mobile-nav-button.active {
