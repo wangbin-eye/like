@@ -282,7 +282,7 @@ function showMessageToast(message: { senderId?: string; content?: string; mediaT
 const OPENING_TOAST_KEY = 'cs-opening-toast-day'
 function maybeShowOpeningToast() {
   if (!import.meta.client) return
-  const day = new Date().toISOString().slice(0, 10)
+  const day = new Date().toLocaleDateString('sv-SE')
   if (localStorage.getItem(OPENING_TOAST_KEY) === day) return
   const list = messages.value
   localStorage.setItem(OPENING_TOAST_KEY, day)
