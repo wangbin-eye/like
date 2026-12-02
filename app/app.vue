@@ -138,7 +138,7 @@ function handleCoupleActivity(event: Event) {
 function startPairedBootstrap() {
   if (pairedBootstrapStarted) return
   pairedBootstrapStarted = true
-  void loadHomeData().catch(() => undefined)
+  void loadHomeData().then(() => maybeShowOpeningToast()).catch(() => undefined)
   // Calls, microphone signaling, and native push registration are not needed
   // to render the first screen. Starting them after the initial data burst
   // keeps mobile login and check-in responsive on high-latency networks.
@@ -269,16 +269,30 @@ watch(stage, async value => {
   }
 })
 watch(callStatus, value => { if (value === 'ringing') chatVisible.value = true })
-watch(() => messages.value.length, (length, previousLength) => {
-  if (!appReady.value || length <= previousLength || chatVisible.value || activeNav.value === '聊天') return
-  const message = messages.value[length - 1]
-  if (!message || message.senderId === profile.value?.id) return
+function showMessageToast(message: { senderId?: string; content?: string; mediaType?: string } | undefined) {
+  if (!message) return
   const sender = '王彬'
   const content = message.content || (message.mediaType === 'image' ? '发来了一张照片' : message.mediaType === 'video' ? '发来了一段视频' : message.mediaType === 'audio' ? '发来了一条语音' : '发来了一条消息')
   messageToast.value = { sender, content }
   void notifySystem(`${sender} 发来一条消息`, content, 2002)
   if (messageToastTimer) clearTimeout(messageToastTimer)
   messageToastTimer = setTimeout(() => { messageToast.value = null }, 5000)
+}
+
+const OPENING_TOAST_KEY = 'cs-opening-toast-day'
+function maybeShowOpeningToast() {
+  if (!import.meta.client) return
+  const day = new Date().toISOString().slice(0, 10)
+  if (localStorage.getItem(OPENING_TOAST_KEY) === day) return
+  const list = messages.value
+  if (!list.length) return
+  localStorage.setItem(OPENING_TOAST_KEY, day)
+  showMessageToast(list[list.length - 1] as any)
+}
+
+watch(() => messages.value.length, (length, previousLength) => {
+  if (!appReady.value || length <= previousLength || chatVisible.value || activeNav.value === '聊天') return
+  showMessageToast(messages.value[length - 1] as any)
 })
 const firstRunHasMedia = computed(() => allPhotos.value.length > 0)
 onBeforeUnmount(async () => { pageMotionContext?.revert(); if (romanceOpeningTimer) clearTimeout(romanceOpeningTimer); if (deferredBootstrapTimer) clearTimeout(deferredBootstrapTimer); window.removeEventListener('couple-space:activity', handleCoupleActivity); window.removeEventListener('online', syncOnlineState); window.removeEventListener('offline', syncOnlineState); await disconnectCall(); await disconnectLive(); await disconnectPresence(); await disconnectMessages(); await disconnectMembers(); await disconnectAlbumPhotos() })
@@ -444,7 +458,7 @@ watch(activeNav, () => {
     <NuxtRouteAnnouncer />
     <LoveSky />
     <div v-if="isOffline" class="offline-banner" role="status"><WifiOff :size="16" /><span>当前处于离线状态，恢复网络后会自动同步</span><button type="button" aria-label="重新检查网络" title="重新检查" @click="syncOnlineState"><RefreshCw :size="15" /></button></div>
-    <button v-if="messageToast" class="message-toast" type="button" @click="openChat"><MessageCircleHeart :size="20"/><span><strong>{{messageToast.sender}} 发来悄悄话</strong><small>{{messageToast.content}}</small></span><ChevronRight :size="17"/></button>
+    <button v-if="messageToast" class="message-toast" type="button" @click="messageToast = null"><MessageCircleHeart :size="20"/><span><strong>{{messageToast.sender}} 发来悄悄话</strong><small>{{messageToast.content}}</small></span><ChevronRight :size="17"/></button>
     <div v-if="liveStatus !== 'idle'" class="live-status-capsule" :class="{broadcasting: liveStatus === 'broadcasting'}">
       <span class="live-status-icon"><Radio :size="17" /></span>
       <span class="live-status-copy"><strong>{{ liveStatus === 'broadcasting' ? '你正在开麦' : `${liveRemoteName} 正在开麦` }}</strong><small>{{ liveStatus === 'broadcasting' ? '对方无需接听即可收听' : (liveRemoteMuted ? '对方暂时静音' : '正在后台收听') }}</small></span>
