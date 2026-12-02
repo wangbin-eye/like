@@ -126,16 +126,16 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 .an-heart{display:grid;place-items:center;color:#ea6f9f;animation:heartbeat 2.4s ease-in-out infinite}
 @keyframes heartbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.18)}24%{transform:scale(1)}36%{transform:scale(1.12)}48%{transform:scale(1)}}
 
-.an-units{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.an-units{position:relative;display:grid;grid-template-columns:1.22fr 1fr 1fr 1fr;gap:8px}
 .an-unit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 4px 11px;border-radius:17px;background:rgba(255,255,255,.92);border:1px solid #fdeaf3;box-shadow:0 6px 16px rgba(200,150,180,.1)}
 .an-unit.sec{background:linear-gradient(160deg,#fff8f3,#ffefe6);border-color:#ffddcb}
 
-.an-num{display:flex;align-items:baseline;justify-content:center;height:1.15em;line-height:1.1;overflow:hidden}
-.an-slot{position:relative;display:inline-block;width:.62em;height:1.15em;overflow:hidden;text-align:center}
-.an-digit{display:block;font-size:clamp(23px,7.6vw,31px);font-weight:900;color:#8a3fbf;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.an-num{display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7.9vw,33px);line-height:1;height:1.22em}
+.an-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:.62em;height:1.22em;overflow:hidden;text-align:center}
+.an-digit{display:block;font-size:inherit;line-height:1.22;font-weight:900;color:#8a3fbf;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .an-unit.days .an-digit{color:#7a35b4}
 .an-unit.sec .an-digit{color:#e0632f}
-.an-sep{display:inline-block;width:.26em;text-align:center;font-size:clamp(21px,6.8vw,28px);font-weight:900;color:#b98fc4;transform:translateY(-1px)}
+.an-sep{display:inline-block;width:.26em;text-align:center;font-size:.9em;font-weight:900;color:#b98fc4}
 .an-label{font-size:9.5px;color:#a892ad;font-weight:700;letter-spacing:.4px}
 
 .roll-enter-from{transform:translateY(105%);opacity:0}
