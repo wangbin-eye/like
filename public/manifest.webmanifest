@@ -12,13 +12,13 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "desktop-icon-192.png",
+      "src": "desktop-icon-192-v2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "desktop-icon.png",
+      "src": "desktop-icon-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
