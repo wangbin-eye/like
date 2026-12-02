@@ -112,13 +112,11 @@ async function loadHomeData() {
   await Promise.allSettled([
     loadAnniversaries(),
     loadMemories(),
-    loadAlbums(),
     loadItems(),
     loadMembers(),
   ].map(task => settleWithin(task)))
   await Promise.allSettled([
     subscribeMembers(),
-    subscribeAlbumPhotos(),
     syncAnniversaryReminders(anniversaries.value),
     connectPresence(),
     loadMessages(),
