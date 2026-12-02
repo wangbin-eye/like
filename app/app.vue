@@ -1276,6 +1276,24 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
   background: #171d36 !important;
   border-color: #2a3253 !important;
 }
+:root[data-theme='starry'] :is(.an-milestone, .cal-fest, .an-brief > div, .pv-days) {
+  background: #1b2240 !important;
+  border-color: #313a63 !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .38) !important;
+}
+:root[data-theme='starry'] :is(.an-milestone-row span, .an-brief span, .cal-fest header span, .cal-fest li small, .pv-days small) { color: #9aa4cd !important; }
+:root[data-theme='starry'] :is(.an-milestone-row b, .cal-fest h2, .cal-fest li span, .pv-days span) { color: #e2e7ff !important; }
+:root[data-theme='starry'] .an-brief b { color: #cbaaff !important; }
+:root[data-theme='starry'] .cal-cell.fest:not(.today) { background: rgba(60, 70, 120, .45) !important; }
+:root[data-theme='starry'] :is(.cal-sub, .cal-sub.k-solar, .cal-sub.k-lunar) { color: #8d97c4 !important; }
+:root[data-theme='starry'] .cal-sub.k-love { color: #f3a3c4 !important; }
+:root[data-theme='starry'] .cal-fest li b { background: linear-gradient(135deg, #3a4272, #4c3c74) !important; color: #e6dcff !important; }
+:root[data-theme='starry'] :is(.cal-chip, .cal-chip.k-lunar, .cal-chip.k-love) { background: #1d2544 !important; border-color: #313a63 !important; color: #c9b6e8 !important; }
+:root[data-theme='starry'] .pv-avatar-cam { background: #232b4d !important; border-color: #3a4370 !important; color: #cbb3e8 !important; }
+:root[data-theme='starry'] :is(.an-ribbon, .an-track) { background: rgba(35, 43, 77, .8) !important; border-color: #313a63 !important; }
+:root[data-theme='starry'] .an-unit .an-digit { color: #cbb5ff !important; }
+:root[data-theme='starry'] .an-unit.days .an-digit { color: #e6d2ff !important; }
+:root[data-theme='starry'] .an-unit.sec .an-digit { color: #ffb894 !important; }
 
 /* 浅色主题也把强调色铺到导航，避免「换了跟没换一样」 */
 :root[data-theme='dream'] .mobile-nav-button.active {

@@ -34,17 +34,25 @@ export function useCoupleAuth() {
 
   async function loadMembership(userId: string, email: string) {
     if (!$supabase) return
-    const { data: member } = await $supabase
-      .from('couple_members')
-      .select('couple_id, couples(name)')
-      .eq('user_id', userId)
-      .maybeSingle()
+    const [{ data: member }, { data: prof }] = await Promise.all([
+      $supabase
+        .from('couple_members')
+        .select('couple_id, couples(name)')
+        .eq('user_id', userId)
+        .maybeSingle(),
+      $supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', userId)
+        .maybeSingle(),
+    ])
 
     const memberData = member as any
+    const profData = prof as any
     profile.value = {
       id: userId,
       email,
-      displayName: user.value?.user_metadata?.display_name || email.split('@')[0],
+      displayName: profData?.display_name || user.value?.user_metadata?.display_name || email.split('@')[0],
       coupleId: memberData?.couple_id,
     }
     stage.value = memberData?.couple_id ? 'paired' : 'unpaired'

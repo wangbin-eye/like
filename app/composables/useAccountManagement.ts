@@ -43,7 +43,7 @@ async function applyProfileUpdate(row: ProfileRow) {
 async function subscribeMembers() {
   if (!$supabase || demoMode.value || memberChannel || !profile.value?.coupleId) return
   memberChannel = $supabase.channel(`members:${profile.value.coupleId}`)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, ({ payload }: any) => { void applyProfileUpdate(payload.new as ProfileRow) })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload: any) => { const row = payload?.new || payload?.payload?.new; if (row) void applyProfileUpdate(row as ProfileRow) })
     .subscribe()
 }
 async function disconnectMembers() {
