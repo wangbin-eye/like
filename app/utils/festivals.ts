@@ -117,8 +117,6 @@ export function festivalsOf(date: Date, startISO?: string): Festival[] {
     if (sm === md && sd === dom) {
       const years = date.getFullYear() - Number(startISO.slice(0, 4))
       list.push({ name: years > 0 ? `相恋 ${years} 周年` : '在一起的第 1 天', kind: 'love' })
-    } else if (sd === dom) {
-      list.push({ name: '每月小纪念', kind: 'love' })
     }
   }
 
@@ -135,4 +133,14 @@ export function festivalsInMonth(year: number, month: number, startISO?: string)
     }
   }
   return items
+}
+
+export function nextFestival(startISO: string, from = new Date()) {
+  const base = new Date(from.getFullYear(), from.getMonth(), from.getDate())
+  for (let i = 0; i < 400; i += 1) {
+    const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)
+    const list = festivalsOf(date, startISO)
+    if (list.length) return { name: list[0]!.name, kind: list[0]!.kind, days: i, date }
+  }
+  return null
 }

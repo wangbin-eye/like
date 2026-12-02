@@ -1294,6 +1294,15 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] .an-unit .an-digit { color: #cbb5ff !important; }
 :root[data-theme='starry'] .an-unit.days .an-digit { color: #e6d2ff !important; }
 :root[data-theme='starry'] .an-unit.sec .an-digit { color: #ffb894 !important; }
+:root[data-theme='starry'] :is(.hv-today, .hv-note) {
+  background: #1b2240 !important;
+  border-color: #313a63 !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .38) !important;
+}
+:root[data-theme='starry'] :is(.hv-today-date, .hv-note p) { color: #b9c2e8 !important; }
+:root[data-theme='starry'] .hv-today-next { color: #f3a3c4 !important; }
+:root[data-theme='starry'] .hv-note-mark { color: #4a5384 !important; }
+:root[data-theme='starry'] .hv-note-seal { background: #232b4d !important; border-color: #3a4370 !important; color: #e6a8c8 !important; }
 
 /* 浅色主题也把强调色铺到导航，避免「换了跟没换一样」 */
 :root[data-theme='dream'] .mobile-nav-button.active {

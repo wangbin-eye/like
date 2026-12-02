@@ -32,7 +32,7 @@ const startLabel = computed(() => {
   return `从 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 开始，每分每秒都在继续`
 })
 
-const dayCount = computed(() => elapsed.value.days + 1)
+const dayCount = computed(() => elapsed.value.days)
 const milestone = computed(() => Math.ceil(dayCount.value / 100) * 100)
 const toMilestone = computed(() => Math.max(0, milestone.value - dayCount.value))
 const milestonePct = computed(() => {
