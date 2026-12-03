@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Camera, Sparkles } from '@lucide/vue'
 import { useAnniversaries } from '../composables/useAnniversaries'
 import { useAccountManagement } from '../composables/useAccountManagement'
@@ -44,6 +44,49 @@ const months = computed(() => {
 })
 const toThousand = computed(() => Math.max(0, 1000 - loveDays.value))
 
+const poked = ref(false)
+const saying = ref('')
+const hearts = ref<{ id: number; dx: number; dy: number; dl: number; sz: number; icon: string }[]>([])
+const LINES = [
+  '苹果给你，甜的那一口也给你',
+  '我在呢，一直在这儿',
+  '今天累不累？靠一会儿吧',
+  '想被哄的时候，就戳我一下',
+  '偷偷说：王彬很想你',
+  '小傻瓜，天天开心哦',
+]
+const ICONS = ['🍎', '✨', '🍎', '💫', '🌸', '🍏']
+let sayTimer: ReturnType<typeof setTimeout> | null = null
+let pokeTimer: ReturnType<typeof setTimeout> | null = null
+let burstTimer: ReturnType<typeof setTimeout> | null = null
+let idleTimer: ReturnType<typeof setInterval> | null = null
+let seed = 0
+
+function say(text: string, hold = 3800) {
+  saying.value = text
+  if (sayTimer) clearTimeout(sayTimer)
+  sayTimer = setTimeout(() => { saying.value = '' }, hold)
+}
+
+function poke() {
+  poked.value = false
+  requestAnimationFrame(() => { poked.value = true })
+  say(LINES[Math.floor(Math.random() * LINES.length)]!)
+  if (pokeTimer) clearTimeout(pokeTimer)
+  pokeTimer = setTimeout(() => { poked.value = false }, 640)
+  seed += 1
+  hearts.value = Array.from({ length: 10 }, (_, i) => ({
+    id: seed * 100 + i,
+    dx: Math.round((Math.random() - 0.5) * 148),
+    dy: -(38 + Math.random() * 66),
+    dl: i * 38,
+    sz: 13 + Math.round(Math.random() * 11),
+    icon: ICONS[i % ICONS.length]!,
+  }))
+  if (burstTimer) clearTimeout(burstTimer)
+  burstTimer = setTimeout(() => { hearts.value = [] }, 1600)
+}
+
 function pickAvatar() {
   if (busy.value) return
   fileInput.value?.click()
@@ -78,6 +121,16 @@ onMounted(() => {
   void loadAnniversaries()
   void loadMembers()
   void loadStats()
+  idleTimer = setInterval(() => {
+    if (!saying.value) say(LINES[Math.floor(Math.random() * LINES.length)]!, 3400)
+  }, 15000)
+})
+
+onUnmounted(() => {
+  if (idleTimer) clearInterval(idleTimer)
+  if (sayTimer) clearTimeout(sayTimer)
+  if (pokeTimer) clearTimeout(pokeTimer)
+  if (burstTimer) clearTimeout(burstTimer)
 })
 
 watch(() => profile.value?.coupleId, (coupleId) => {
@@ -185,6 +238,35 @@ watch(() => profile.value?.coupleId, (coupleId) => {
       <i class="pv-next-star" aria-hidden="true">✦</i>
     </section>
 
+    <section class="pv-pet" aria-label="小熊猫">
+      <button
+        type="button"
+        class="pv-pet-stage"
+        :class="{ poked }"
+        aria-label="戳一下小熊猫"
+        @click="poke"
+      >
+        <span class="pv-pet-glow" aria-hidden="true" />
+        <span class="pv-pet-ring" aria-hidden="true" />
+        <span class="pv-pet-shadow" aria-hidden="true" />
+        <span v-if="poked" class="pv-pet-ripple" aria-hidden="true" />
+        <span class="pv-pet-wrap">
+          <img class="pv-pet-img" :src="asset('/panda.png')" alt="抱着苹果的小熊猫">
+        </span>
+        <i class="pv-pet-star s1" aria-hidden="true">✦</i>
+        <i class="pv-pet-star s2" aria-hidden="true">✧</i>
+        <i class="pv-pet-star s3" aria-hidden="true">✦</i>
+        <span
+          v-for="h in hearts"
+          :key="h.id"
+          class="pv-pet-heart"
+          :style="{ '--dx': `${h.dx}px`, '--dy': `${h.dy}px`, '--dl': `${h.dl}ms`, '--sz': `${h.sz}px` }"
+          aria-hidden="true"
+        >{{ h.icon }}</span>
+      </button>
+      <p class="pv-pet-say" :class="{ on: !!saying }">{{ saying || '戳一下试试' }}</p>
+    </section>
+
     <footer class="pv-foot">
       <p><span aria-hidden="true">♥</span> 只属于王彬和常景琪的小空间</p>
       <small>MADE BY 王彬 · SINCE {{ startLabel }}</small>
@@ -193,7 +275,7 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 </template>
 
 <style scoped>
-.pv-page{display:flex;flex-direction:column;gap:13px;padding-bottom:10px}
+.pv-page{display:flex;flex-direction:column;gap:13px;padding-bottom:104px}
 
 /* —— 封面 —— */
 .pv-cover{position:relative;border-radius:26px;overflow:hidden;padding:13px 15px 12px;min-height:250px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(152,106,158,.28);isolation:isolate}
@@ -257,10 +339,42 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 .pv-next-copy small{font-size:9.5px;color:#ab93a8}
 .pv-next-star{position:absolute;right:14px;top:12px;font-size:11px;color:#eab6d1;animation:pvTwinkle 4s ease-in-out infinite}
 
+/* —— 小熊猫 —— */
+.pv-pet{display:flex;flex-direction:column;align-items:center;padding:2px 0 0}
+.pv-pet-stage{position:relative;width:100%;max-width:280px;height:188px;padding:0;border:0;background:transparent;display:grid;place-items:end center;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.pv-pet-glow{position:absolute;left:50%;bottom:0;width:228px;height:158px;margin-left:-114px;border-radius:50%;background:radial-gradient(circle at 50% 62%,rgba(255,146,188,.36),rgba(255,178,210,.16) 54%,transparent 74%);filter:blur(3px);z-index:-1;animation:petGlow 4.4s ease-in-out infinite}
+.pv-pet-ring{position:absolute;left:50%;bottom:16px;width:152px;height:152px;margin-left:-76px;border-radius:50%;border:1px dashed rgba(226,158,196,.36);z-index:-1;animation:petSpin 28s linear infinite}
+.pv-pet-ripple{position:absolute;left:50%;bottom:18px;width:118px;height:118px;margin-left:-59px;border-radius:50%;border:2px solid rgba(246,178,212,.75);animation:petRipple .75s ease-out forwards;pointer-events:none}
+.pv-pet-shadow{position:absolute;left:50%;bottom:5px;width:98px;height:13px;margin-left:-49px;border-radius:50%;background:radial-gradient(ellipse,rgba(142,74,104,.3),transparent 70%);animation:petShadow 4.6s ease-in-out infinite}
+.pv-pet-wrap{position:relative;display:block;animation:petFloat 4.6s ease-in-out infinite;will-change:transform}
+.pv-pet-img{display:block;height:132px;width:auto;filter:drop-shadow(0 10px 18px rgba(168,88,120,.22))}
+.poked .pv-pet-img{animation:petPoke .64s cubic-bezier(.34,1.56,.64,1)}
+.pv-pet-star{position:absolute;color:#f6b6d3;text-shadow:0 0 8px rgba(255,190,222,.9);pointer-events:none}
+.pv-pet-star.s1{top:14px;left:44px;font-size:13px;animation:pvTwinkle 3.2s ease-in-out infinite}
+.pv-pet-star.s2{top:6px;right:52px;font-size:10px;animation:pvTwinkle 3.8s ease-in-out infinite 1.2s}
+.pv-pet-star.s3{bottom:52px;right:26px;font-size:11px;animation:pvTwinkle 4.4s ease-in-out infinite 2.2s}
+.pv-pet-heart{position:absolute;left:50%;bottom:54%;font-size:var(--sz,14px);line-height:1;pointer-events:none;opacity:0;animation:petHeart 1.4s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--dl,0ms)}
+.pv-pet-say{margin:8px 0 0;min-height:24px;padding:5px 13px;border-radius:999px;font-size:10.5px;line-height:1.3;color:#b0709c;background:rgba(255,255,255,.72);border:1px solid #f6e3ef;box-shadow:0 6px 16px rgba(180,130,170,.12);opacity:.62;transition:opacity .3s ease,transform .3s ease}
+.pv-pet-say.on{opacity:1;transform:translateY(-2px);color:#c25f95}
+
+@keyframes petFloat{0%,100%{transform:translateY(0) rotate(-1.1deg)}50%{transform:translateY(-7px) rotate(1.3deg)}}
+@keyframes petGlow{0%,100%{opacity:.72;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes petShadow{0%,100%{opacity:.28;transform:scaleX(.9)}50%{opacity:.16;transform:scaleX(1.06)}}
+@keyframes petSpin{to{transform:rotate(360deg)}}
+@keyframes petPoke{0%{transform:scale(1) rotate(0)}28%{transform:scale(1.09) rotate(-3.2deg)}52%{transform:scale(.955) rotate(2deg)}76%{transform:scale(1.03) rotate(-.8deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes petRipple{0%{opacity:.85;transform:scale(.55)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes petHeart{0%{opacity:0;transform:translate(-50%,6px) scale(.35)}16%{opacity:1}62%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(1.05) rotate(14deg)}}
+
+@media (prefers-reduced-motion: reduce){
+  .pv-pet-wrap,.pv-pet-glow,.pv-pet-ring,.pv-pet-shadow,.pv-pet-star,.poked .pv-pet-img{animation:none}
+}
+
 /* —— 页脚 —— */
 .pv-foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 2px}
 .pv-foot p{margin:0;font-size:9.5px;color:#b39fac;display:flex;align-items:center;gap:5px}
 .pv-foot p span{color:#e79ec2;font-size:9px}
 .pv-foot small{font-size:7.5px;letter-spacing:1.4px;color:#cbb6c2;font-weight:700}
 </style>
+
+
 

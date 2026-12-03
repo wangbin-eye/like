@@ -1296,6 +1296,10 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
 :root[data-theme='starry'] :is(.pv-next-copy strong, .pv-mood h2, .pv-mood-copy strong) { color: #e8ecff !important; }
 :root[data-theme='starry'] :is(.pv-next-copy span, .pv-next-copy small, .pv-mood header span, .pv-mood-copy small, .pv-mood-list em, .pv-mood-empty) { color: #9aa4cd !important; }
 :root[data-theme='starry'] :is(.pv-next-num b, .pv-stat b) { color: #f3a3c4 !important; }
+:root[data-theme='starry'] .pv-pet-say { background: rgba(27, 34, 64, .92) !important; border-color: #313a63 !important; color: #d8b9e6 !important; box-shadow: 0 8px 18px rgba(0, 0, 0, .38) !important; }
+:root[data-theme='starry'] .pv-pet-say.on { color: #ffc7e2 !important; }
+:root[data-theme='starry'] .pv-pet-ring { border-color: rgba(140, 122, 200, .45) !important; }
+:root[data-theme='starry'] .pv-pet-glow { background: radial-gradient(circle at 50% 62%, rgba(255, 140, 186, .34), rgba(150, 120, 220, .16) 54%, transparent 74%) !important; }
 :root[data-theme='starry'] :is(.an-ribbon, .an-track) { background: rgba(35, 43, 77, .8) !important; border-color: #313a63 !important; }
 :root[data-theme='starry'] .an-unit .an-digit { color: #cbb5ff !important; }
 :root[data-theme='starry'] .an-unit.days .an-digit { color: #e6d2ff !important; }
