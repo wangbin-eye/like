@@ -8,7 +8,7 @@ import { prepareImageForUpload } from '../composables/useMediaUrls'
 import { useMoodCheckin } from '../composables/useMoodCheckin'
 import { useTheme } from '../composables/useTheme'
 import { useAsset } from '../composables/useAsset'
-import { nextFestival } from '../utils/festivals'
+import { festivalsOf, nextFestival } from '../utils/festivals'
 
 const asset = useAsset()
 const { loveDays, relationshipStart, loadAnniversaries } = useAnniversaries()
@@ -56,6 +56,11 @@ const LINES = [
   '小傻瓜，天天开心哦',
 ]
 const ICONS = ['🍎', '✨', '🍎', '💫', '🌸', '🍏']
+const todayFest = computed(() => festivalsOf(new Date(), relationshipStart.value))
+const specialLines = computed(() => todayFest.value.map(item => item.kind === 'love'
+  ? `今天是${item.name}，第 ${loveDays.value} 天也一起过`
+  : `今天是${item.name}，${name.value}，节日快乐呀`))
+const linePool = computed(() => [...specialLines.value, ...LINES])
 let sayTimer: ReturnType<typeof setTimeout> | null = null
 let pokeTimer: ReturnType<typeof setTimeout> | null = null
 let burstTimer: ReturnType<typeof setTimeout> | null = null
@@ -71,7 +76,7 @@ function say(text: string, hold = 3800) {
 function poke() {
   poked.value = false
   requestAnimationFrame(() => { poked.value = true })
-  say(LINES[Math.floor(Math.random() * LINES.length)]!)
+  say(linePool.value[Math.floor(Math.random() * linePool.value.length)]!)
   if (pokeTimer) clearTimeout(pokeTimer)
   pokeTimer = setTimeout(() => { poked.value = false }, 640)
   seed += 1
@@ -121,8 +126,9 @@ onMounted(() => {
   void loadAnniversaries()
   void loadMembers()
   void loadStats()
+  if (specialLines.value.length) window.setTimeout(() => { if (!saying.value) say(specialLines.value[0]!, 5200) }, 1400)
   idleTimer = setInterval(() => {
-    if (!saying.value) say(LINES[Math.floor(Math.random() * LINES.length)]!, 3400)
+    if (!saying.value) say(linePool.value[Math.floor(Math.random() * linePool.value.length)]!, 3400)
   }, 15000)
 })
 
@@ -375,6 +381,7 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 .pv-foot p span{color:#e79ec2;font-size:9px}
 .pv-foot small{font-size:7.5px;letter-spacing:1.4px;color:#cbb6c2;font-weight:700}
 </style>
+
 
 
 
