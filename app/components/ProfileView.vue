@@ -1,11 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { Camera, Sparkles } from '@lucide/vue'
 import { useAnniversaries } from '../composables/useAnniversaries'
 import { useAccountManagement } from '../composables/useAccountManagement'
 import { useCoupleAuth } from '../composables/useCoupleAuth'
 import { prepareImageForUpload } from '../composables/useMediaUrls'
-import { moodById, useMoodCheckin } from '../composables/useMoodCheckin'
+import { useMoodCheckin } from '../composables/useMoodCheckin'
 import { useTheme } from '../composables/useTheme'
 import { useAsset } from '../composables/useAsset'
 import { nextFestival } from '../utils/festivals'
@@ -14,7 +14,7 @@ const asset = useAsset()
 const { loveDays, relationshipStart, loadAnniversaries } = useAnniversaries()
 const { profile, demoMode } = useCoupleAuth()
 const { members, loadMembers, uploadAvatar } = useAccountManagement()
-const { totalCheckins, recent, loadStats, loadRecent } = useMoodCheckin()
+const { totalCheckins, loadStats } = useMoodCheckin()
 const { current, themes, setTheme } = useTheme()
 
 const nextFest = computed(() => nextFestival(relationshipStart.value))
@@ -43,13 +43,6 @@ const months = computed(() => {
   return Math.max(0, diff)
 })
 const toThousand = computed(() => Math.max(0, 1000 - loveDays.value))
-const today = new Date().toLocaleDateString('sv-SE')
-
-function dayLabel(date: string) {
-  if (date === today) return '今天'
-  const [, m, d] = date.split('-')
-  return `${Number(m)}月${Number(d)}日`
-}
 
 function pickAvatar() {
   if (busy.value) return
@@ -85,13 +78,11 @@ onMounted(() => {
   void loadAnniversaries()
   void loadMembers()
   void loadStats()
-  void loadRecent()
 })
 
 watch(() => profile.value?.coupleId, (coupleId) => {
   if (coupleId) {
     void loadStats()
-    void loadRecent()
     void loadMembers()
   }
 })
@@ -194,24 +185,6 @@ watch(() => profile.value?.coupleId, (coupleId) => {
       <i class="pv-next-star" aria-hidden="true">✦</i>
     </section>
 
-    <section class="pv-mood" aria-label="最近的心情">
-      <header>
-        <h2>最近的心情</h2>
-        <span>MOOD</span>
-      </header>
-      <ul v-if="recent.length" class="pv-mood-list">
-        <li v-for="row in recent" :key="row.date">
-          <span class="pv-mood-emoji" aria-hidden="true">{{ moodById(row.mood).emoji }}</span>
-          <div class="pv-mood-copy">
-            <strong>{{ moodById(row.mood).label }}</strong>
-            <small>{{ row.note || moodById(row.mood).hint }}</small>
-          </div>
-          <em>{{ dayLabel(row.date) }}</em>
-        </li>
-      </ul>
-      <p v-else class="pv-mood-empty">还没有记录，等她点下第一个心情吧。</p>
-    </section>
-
     <footer class="pv-foot">
       <p><span aria-hidden="true">♥</span> 只属于王彬和常景琪的小空间</p>
       <small>MADE BY 王彬 · SINCE {{ startLabel }}</small>
@@ -284,23 +257,10 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 .pv-next-copy small{font-size:9.5px;color:#ab93a8}
 .pv-next-star{position:absolute;right:14px;top:12px;font-size:11px;color:#eab6d1;animation:pvTwinkle 4s ease-in-out infinite}
 
-/* —— 最近的心情 —— */
-.pv-mood{border-radius:22px;padding:14px 15px 12px;background:#fffdfe;border:1px solid #f3e3f0;box-shadow:0 12px 26px rgba(150,110,160,.11)}
-.pv-mood header{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
-.pv-mood h2{margin:0;font-size:13px;font-weight:900;color:#6f4a70}
-.pv-mood header span{font-size:8px;letter-spacing:1.6px;color:#c8a6bb;font-weight:700}
-.pv-mood-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
-.pv-mood-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:linear-gradient(120deg,#fff8fc,#fbf5ff);border:1px solid #f7eaf3}
-.pv-mood-emoji{flex:0 0 auto;width:30px;height:30px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:#fff;border:1px solid #f6e6f0}
-.pv-mood-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.pv-mood-copy strong{font-size:11.5px;color:#54344f;font-weight:800}
-.pv-mood-copy small{font-size:9.5px;color:#ab93a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pv-mood-list em{font-style:normal;font-size:8.5px;color:#c0aabb;flex:0 0 auto}
-.pv-mood-empty{margin:4px 0 2px;font-size:10px;color:#b0a0ae;text-align:center;padding:10px 0 6px}
-
 /* —— 页脚 —— */
 .pv-foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 2px}
 .pv-foot p{margin:0;font-size:9.5px;color:#b39fac;display:flex;align-items:center;gap:5px}
 .pv-foot p span{color:#e79ec2;font-size:9px}
 .pv-foot small{font-size:7.5px;letter-spacing:1.4px;color:#cbb6c2;font-weight:700}
 </style>
+
