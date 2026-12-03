@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useDeviceRole } from './useDeviceRole'
+import { festivalsOf } from '../utils/festivals'
 
 /**
  * 每日问候（普通 / 凌晨）
@@ -37,8 +38,29 @@ export const LATE_GREETINGS = [
   '晚安呀，我的小公主，明天醒来又是被爱包围的一天。',
 ]
 
-function dateKey(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+/**
+ * 特殊日子的专属问候：节日、纪念日、周年。
+ * 没有特殊日子时返回 null，调用方回落到普通的每日问候。
+ */
+export function specialGreetingFor(startISO: string, date = new Date()) {
+  const list = festivalsOf(date, startISO)
+  const item = list[0]
+  if (!item) return null
+  if (item.kind === 'love') {
+    return {
+      name: item.name,
+      title: `今天是${item.name}`,
+      text: `第 ${Math.max(1, Math.floor((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(startISO).getTime()) / 86400000))} 天了。从那天到现在，我一天都没后悔过。`,
+    }
+  }
+  return {
+    name: item.name,
+    title: `今天是${item.name}`,
+    text: `${item.name}快乐呀。今天所有的热闹和甜，都想分你一半，剩下的我自己留着想你。`,
+  }
+}
+
+function dateKey(date = new Date()) {  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
 function localKey(slot: GreetingSlot, day: string) {

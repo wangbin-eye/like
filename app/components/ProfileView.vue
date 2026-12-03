@@ -60,7 +60,17 @@ const todayFest = computed(() => festivalsOf(new Date(), relationshipStart.value
 const specialLines = computed(() => todayFest.value.map(item => item.kind === 'love'
   ? `今天是${item.name}，第 ${loveDays.value} 天也一起过`
   : `今天是${item.name}，${name.value}，节日快乐呀`))
-const linePool = computed(() => [...specialLines.value, ...LINES])
+const timeLine = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 5) return '这么晚还没睡？我陪你一会儿'
+  if (hour < 10) return '早安呀，今天也要记得吃早饭'
+  if (hour < 13) return '到饭点啦，别又忙到忘记吃饭'
+  if (hour < 18) return '下午了，起来走两步、喝口水'
+  if (hour < 23) return '晚上好，今天辛苦啦'
+  return '要准备睡啦，被子盖好一点'
+})
+const linePool = computed(() => [...specialLines.value, timeLine.value, ...LINES])
+const opening = computed(() => specialLines.value[0] || timeLine.value)
 let sayTimer: ReturnType<typeof setTimeout> | null = null
 let pokeTimer: ReturnType<typeof setTimeout> | null = null
 let burstTimer: ReturnType<typeof setTimeout> | null = null
@@ -126,7 +136,7 @@ onMounted(() => {
   void loadAnniversaries()
   void loadMembers()
   void loadStats()
-  if (specialLines.value.length) window.setTimeout(() => { if (!saying.value) say(specialLines.value[0]!, 5200) }, 1400)
+  window.setTimeout(() => { if (!saying.value) say(opening.value, 5200) }, 1400)
   idleTimer = setInterval(() => {
     if (!saying.value) say(linePool.value[Math.floor(Math.random() * linePool.value.length)]!, 3400)
   }, 15000)

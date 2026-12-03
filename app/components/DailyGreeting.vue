@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Volume2 } from '@lucide/vue'
-import { useDailyGreeting } from '../composables/useDailyGreeting'
+import { useDailyGreeting, specialGreetingFor } from '../composables/useDailyGreeting'
+import { useAnniversaries } from '../composables/useAnniversaries'
 
 const { activeSlot, maybeShow, dismiss, greetingFor } = useDailyGreeting()
+const { relationshipStart, loadAnniversaries } = useAnniversaries()
 const asset = useAsset()
 
 const audioEl = ref<HTMLAudioElement | null>(null)
@@ -13,6 +15,10 @@ const particles = ref<Array<{ id: number; x: number; y: number; kind: 'heart' | 
 
 const isLate = computed(() => activeSlot.value === 'late')
 const greeting = computed(() => (activeSlot.value ? greetingFor(activeSlot.value) : ''))
+const special = computed(() => (activeSlot.value === 'day' ? specialGreetingFor(relationshipStart.value) : null))
+const dayTitle = computed(() => special.value?.title || '今天也要好好的呀')
+const dayText = computed(() => special.value?.text || greeting.value)
+const dayEyebrow = computed(() => (special.value ? `A SPECIAL DAY · ${special.value.name}` : 'A LITTLE GREETING FOR YOU'))
 const dateLabel = computed(() => {
   const now = new Date()
   const hour = String(now.getHours()).padStart(2, '0')
@@ -60,6 +66,7 @@ function closeDay() {
 }
 
 onMounted(async () => {
+  void loadAnniversaries()
   await maybeShow()
   if (activeSlot.value === 'late') {
     window.setTimeout(() => void tryPlay(), 400)
@@ -71,9 +78,9 @@ onMounted(async () => {
   <Transition name="greet-fade">
     <div v-if="activeSlot" class="greet-overlay" :class="{ late: isLate }" role="dialog" aria-modal="true">
       <section v-if="!isLate" class="greet-card day">
-        <p class="greet-eyebrow">A LITTLE GREETING FOR YOU</p>
-        <h2>今天也要好好的呀</h2>
-        <p class="greet-text">{{ greeting }}</p>
+        <p class="greet-eyebrow">{{ dayEyebrow }}</p>
+        <h2>{{ dayTitle }}</h2>
+        <p class="greet-text">{{ dayText }}</p>
         <button class="greet-continue" type="button" @click="closeDay">开启今天的小世界 ♡</button>
         <p class="greet-date">{{ dateLabel }}</p>
       </section>
