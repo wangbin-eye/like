@@ -209,7 +209,7 @@ onMounted(() => { void loadAnniversaries() })
       </ul>
     </section>
 
-    <p class="cal-foot">粉色小点 = 纪念日 · 日期下方的小字 = 节日与农历</p>
+    <p class="cal-foot">小圆点 = 纪念日 · 日期下方的小字 = 节日与农历</p>
   </main>
 </template>
 

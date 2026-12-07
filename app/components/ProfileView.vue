@@ -56,6 +56,7 @@ const LINES = [
   '小傻瓜，天天开心哦',
 ]
 const ICONS = ['🍎', '✨', '🍎', '💫', '🌸', '🍏']
+const WINTER_ICONS = ['🍎', '❄️', '✨', '💫', '❄️', '🍏']
 const todayFest = computed(() => festivalsOf(new Date(), relationshipStart.value))
 const specialLines = computed(() => todayFest.value.map(item => item.kind === 'love'
   ? `今天是${item.name}，第 ${loveDays.value} 天也一起过`
@@ -90,13 +91,14 @@ function poke() {
   if (pokeTimer) clearTimeout(pokeTimer)
   pokeTimer = setTimeout(() => { poked.value = false }, 640)
   seed += 1
+  const iconSet = current.value === 'winter' ? WINTER_ICONS : ICONS
   hearts.value = Array.from({ length: 10 }, (_, i) => ({
     id: seed * 100 + i,
     dx: Math.round((Math.random() - 0.5) * 148),
     dy: -(38 + Math.random() * 66),
     dl: i * 38,
     sz: 13 + Math.round(Math.random() * 11),
-    icon: ICONS[i % ICONS.length]!,
+    icon: iconSet[i % iconSet.length]!,
   }))
   if (burstTimer) clearTimeout(burstTimer)
   burstTimer = setTimeout(() => { hearts.value = [] }, 1600)
@@ -160,7 +162,7 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 <template>
   <main class="pv-page">
     <section class="pv-cover" aria-label="专属空间">
-      <img class="pv-cover-art" :src="asset('/cover-profile.jpg')" alt="" aria-hidden="true">
+      <img class="pv-cover-art" :src="asset(current === 'winter' ? '/cover-winter.jpg' : '/cover-profile.jpg')" alt="" aria-hidden="true">
       <span class="pv-shade" aria-hidden="true" />
       <span class="pv-tag">THE ONE</span>
       <i class="pv-spark p1" aria-hidden="true">✦</i>
@@ -267,7 +269,7 @@ watch(() => profile.value?.coupleId, (coupleId) => {
         <span class="pv-pet-shadow" aria-hidden="true" />
         <span v-if="poked" class="pv-pet-ripple" aria-hidden="true" />
         <span class="pv-pet-wrap">
-          <img class="pv-pet-img" :src="asset('/panda.png')" alt="抱着苹果的小熊猫">
+          <img class="pv-pet-img" :src="asset(current === 'winter' ? '/panda-winter.png' : '/panda.png')" alt="抱着苹果的小熊猫">
         </span>
         <i class="pv-pet-star s1" aria-hidden="true">✦</i>
         <i class="pv-pet-star s2" aria-hidden="true">✧</i>
@@ -337,10 +339,10 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 .pv-theme header{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
 .pv-theme h2{display:flex;align-items:center;gap:6px;margin:0;font-size:13.5px;font-weight:900;color:#6f4a70}
 .pv-theme header > span{font-size:8px;letter-spacing:1.6px;color:#c8a6bb;font-weight:700}
-.pv-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.pv-swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 3px 8px;border-radius:15px;border:1px solid #f4e6f0;background:#fff;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.pv-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.pv-swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 2px 7px;border-radius:14px;border:1px solid #f4e6f0;background:#fff;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .pv-swatch.active{border-color:#f0b7cf;background:linear-gradient(170deg,#fff8fc,#fdf0f8);box-shadow:0 10px 20px rgba(224,140,180,.22);transform:translateY(-2px)}
-.pv-dot{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.72),0 3px 8px rgba(150,110,150,.18)}
+.pv-dot{width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.72),0 3px 8px rgba(150,110,150,.18)}
 .pv-swatch.active .pv-dot{box-shadow:inset 0 0 0 3px rgba(255,255,255,.78),0 0 0 3px rgba(240,183,207,.35),0 5px 12px rgba(150,110,150,.22)}
 .pv-swatch strong{font-size:10px;color:#59465a;font-weight:800}
 

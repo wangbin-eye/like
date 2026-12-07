@@ -56,7 +56,7 @@ const pageRenderKey = ref(0)
 const pageStageRef = ref<HTMLElement | null>(null)
 const { gsap, ScrollTrigger, context } = useGSAP()
 const { shouldAnimate } = useMotionSettings()
-const { init: initTheme } = useTheme()
+const { init: initTheme, current: themeId } = useTheme()
 if (import.meta.client) initTheme()
 let pageMotionContext: ReturnType<typeof context> | undefined
 const isOffline = ref(false)
@@ -456,7 +456,8 @@ watch(activeNav, () => {
   <AuthFlow v-else-if="authVisible" @complete="authVisible = false" />
   <div v-else class="app-shell" :class="{ 'motion-reduced': !shouldAnimate }">
     <NuxtRouteAnnouncer />
-    <LoveSky />
+    <LoveSky v-if="themeId !== 'winter'" />
+    <WinterSnow v-if="themeId === 'winter'" />
     <div v-if="isOffline" class="offline-banner" role="status"><WifiOff :size="16" /><span>当前处于离线状态，恢复网络后会自动同步</span><button type="button" aria-label="重新检查网络" title="重新检查" @click="syncOnlineState"><RefreshCw :size="15" /></button></div>
     <button v-if="messageToast" class="message-toast" type="button" @click="messageToast = null"><MessageCircleHeart :size="20"/><span><strong>{{messageToast.sender}} 发来悄悄话</strong><small>{{messageToast.content}}</small></span><ChevronRight :size="17"/></button>
     <div v-if="liveStatus !== 'idle'" class="live-status-capsule" :class="{broadcasting: liveStatus === 'broadcasting'}">
@@ -594,6 +595,19 @@ watch(activeNav, () => {
   --line: rgba(150, 168, 245, 0.2);
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
+:root[data-theme='winter'] {
+  --bg: #f1f7fd;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-solid: #ffffff;
+  --pink: #5f95cc;
+  --pink-soft: #e4effb;
+  --lavender: #7fb0dd;
+  --lavender-soft: #eaf3fc;
+  --ink: #2f4057;
+  --muted: #7f93a8;
+  --line: rgba(120, 160, 200, 0.22);
+  --shadow: 0 22px 55px rgba(92, 132, 176, 0.16);
+}
 :root[data-theme='dream'] .app-shell {
   background:
     radial-gradient(circle at 92% 8%, rgba(196, 165, 245, 0.6), transparent 28%),
@@ -611,6 +625,13 @@ watch(activeNav, () => {
     radial-gradient(circle at 88% 4%, rgba(64, 82, 158, 0.55) 0, transparent 30%),
     radial-gradient(circle at 8% 78%, rgba(96, 66, 150, 0.45) 0, transparent 34%),
     linear-gradient(165deg, #0b1022 0%, #131a33 55%, #0d1226 100%);
+}
+:root[data-theme='winter'] .app-shell {
+  background:
+    radial-gradient(circle at 84% 3%, rgba(188, 216, 244, 0.55) 0, transparent 27%),
+    radial-gradient(circle at 8% 24%, rgba(216, 234, 250, 0.62) 0, transparent 32%),
+    radial-gradient(circle at 52% 98%, rgba(255, 224, 202, 0.34) 0, transparent 38%),
+    linear-gradient(165deg, #fbfdff 0%, #e9f2fc 54%, #f5faff 100%);
 }
 
 * { box-sizing: border-box; }
@@ -1345,4 +1366,159 @@ button:focus-visible { outline: 3px solid rgba(168, 139, 216, 0.35); outline-off
   background: linear-gradient(135deg, #f0d5b4, #fdf0de) !important;
   color: #7d4f26 !important;
 }
+
+/* ===================== 冬季主题「初雪」 ===================== */
+:root[data-theme='winter'] .app-shell {
+  background:
+    radial-gradient(circle at 84% 3%, rgba(188, 216, 244, .55) 0, transparent 27%),
+    radial-gradient(circle at 8% 24%, rgba(216, 234, 250, .62) 0, transparent 32%),
+    radial-gradient(circle at 52% 98%, rgba(255, 224, 202, .34) 0, transparent 38%),
+    linear-gradient(165deg, #fbfdff 0%, #e9f2fc 54%, #f5faff 100%) !important;
+}
+:root[data-theme='winter'] body { background: #f1f7fd !important; }
+:root[data-theme='winter'] .mobile-nav,
+:root[data-theme='winter'] .mobile-nav.glass-panel {
+  background: rgba(255, 255, 255, .92) !important;
+  border-color: #dfeaf6 !important;
+  box-shadow: 0 -10px 30px rgba(96, 138, 182, .16) !important;
+}
+:root[data-theme='winter'] .mobile-nav-button { color: #93a7bb !important; }
+:root[data-theme='winter'] .mobile-nav-button.active {
+  color: #2c5c8c !important;
+  background: linear-gradient(135deg, #d8e9f9, #eff7ff) !important;
+}
+:root[data-theme='winter'] .sidebar { background: rgba(255, 255, 255, .88) !important; border-color: #e3eef9 !important; }
+:root[data-theme='winter'] .nav-button { color: #7d93a8 !important; }
+:root[data-theme='winter'] .nav-button.active { color: #ffffff !important; background: linear-gradient(135deg, #74a5d8, #9cc6ee) !important; }
+
+/* 卡片底 */
+:root[data-theme='winter'] :is(.hv-welcome, .an-hero, .an-unit, .cal-card, .cal-tabs, .cal-day, .pv-space, .pv-theme, .pv-owner, .pv-stats, .pv-stat, .pv-swatch, .ha-card, .hc-card, .glass-panel) {
+  background: #ffffff !important;
+  border-color: #e4eef9 !important;
+  box-shadow: 0 14px 34px rgba(96, 138, 182, .14) !important;
+}
+:root[data-theme='winter'] :is(.an-hero, .cal-day) {
+  background: linear-gradient(150deg, #f3f9ff, #e8f1fb 60%, #fbfdff) !important;
+}
+:root[data-theme='winter'] .an-unit { background: #f6fbff !important; border-color: #dfebf7 !important; }
+:root[data-theme='winter'] .cal-arrows button { background: #f4faff !important; border-color: #dfebf7 !important; color: #5c7d9c !important; }
+:root[data-theme='winter'] .cal-tabs button { color: #8498ac !important; }
+:root[data-theme='winter'] .cal-tabs button.active { background: linear-gradient(135deg, #cfe3f7, #e6f2fd) !important; color: #2c5c8c !important; }
+
+/* 主文字 / 次文字 */
+:root[data-theme='winter'] :is(.hv-title, .hv-welcome strong, .an-head h1, .an-sub, .cal-head h1, .cal-bar strong, .cal-cell, .pv-title, .pv-space h2, .pv-owner-copy strong, .pv-swatch strong, .pv-stats b, .pv-stat b, .pv-stat span, .pv-foot p, .cal-day-num, .cal-day-month, .cal-day-tip, .cal-day-weekday, .ha-head h2, .hc-head h2) {
+  color: #2f4057 !important;
+}
+:root[data-theme='winter'] :is(.hv-greet, .hv-welcome p, .pv-space-sub, .pv-owner-copy small, .pv-swatch small, .pv-stats span, .pv-stat small, .pv-foot small, .an-since, .cal-foot, .cal-week, .cal-week small, .an-kicker, .cal-kicker, .hv-made, .hv-sign) {
+  color: #7f93a8 !important;
+}
+:root[data-theme='winter'] .hv-made { color: #9fb2c6 !important; }
+:root[data-theme='winter'] .hv-crown { background: #ffffff !important; border-color: #e4eef9 !important; color: #6d9ecf !important; box-shadow: 0 6px 16px rgba(96, 138, 182, .18) !important; }
+:root[data-theme='winter'] .cal-cell.out { color: #bcccdb !important; }
+:root[data-theme='winter'] .cal-cell.today { background: linear-gradient(135deg, #7badde, #a3ccee) !important; color: #ffffff !important; }
+:root[data-theme='winter'] .an-badge,
+:root[data-theme='winter'] .cal-badge { background: #eff7fe !important; border-color: #d9e8f6 !important; color: #4f7ba6 !important; }
+
+/* 兼容旧版记忆/时光页卡面（winter 沿用以白玻璃为主） */
+:root[data-theme='winter'] :is(.memory-card, .timeline-summary, .love-counter, .progress-panel) {
+  background: #ffffff !important;
+  border-color: #e4eef9 !important;
+}
+
+/* 纪念日 / 日历 */
+:root[data-theme='winter'] :is(.an-milestone, .cal-fest, .an-brief > div, .pv-days) {
+  background: #f6fbff !important;
+  border-color: #dfebf7 !important;
+  box-shadow: 0 12px 28px rgba(96, 138, 182, .12) !important;
+}
+:root[data-theme='winter'] :is(.an-milestone-row span, .an-brief span, .cal-fest header span, .cal-fest li small, .pv-days small) { color: #7f93a8 !important; }
+:root[data-theme='winter'] :is(.an-milestone-row b, .cal-fest h2, .cal-fest li span, .pv-days span) { color: #2f4057 !important; }
+:root[data-theme='winter'] .an-brief b { color: #5f95cc !important; }
+:root[data-theme='winter'] .cal-cell.fest:not(.today) { background: rgba(196, 222, 244, .45) !important; }
+:root[data-theme='winter'] :is(.cal-sub, .cal-sub.k-solar, .cal-sub.k-lunar) { color: #93a7bb !important; }
+:root[data-theme='winter'] .cal-sub.k-love { color: #e08fb0 !important; }
+:root[data-theme='winter'] .cal-fest li b { background: linear-gradient(135deg, #cfe3f7, #e8f3fd) !important; color: #2c5c8c !important; }
+:root[data-theme='winter'] :is(.cal-chip, .cal-chip.k-lunar, .cal-chip.k-love) { background: #eff7fe !important; border-color: #d9e8f6 !important; color: #4f7ba6 !important; }
+
+/* 「我的」页 */
+:root[data-theme='winter'] .pv-avatar-cam { background: #ffffff !important; border-color: #dfeaf6 !important; color: #5f95cc !important; }
+:root[data-theme='winter'] :is(.pv-next, .pv-mood) { background: #ffffff !important; border-color: #e2edf8 !important; box-shadow: 0 14px 30px rgba(96, 138, 182, .13) !important; }
+:root[data-theme='winter'] :is(.pv-next-num, .pv-mood-list li) { background: #f5faff !important; border-color: #e0edf9 !important; }
+:root[data-theme='winter'] .pv-mood-emoji { background: #ffffff !important; border-color: #e2edf8 !important; }
+:root[data-theme='winter'] :is(.pv-next-copy strong, .pv-mood h2, .pv-mood-copy strong) { color: #2f4057 !important; }
+:root[data-theme='winter'] :is(.pv-next-copy span, .pv-next-copy small, .pv-mood header span, .pv-mood-copy small, .pv-mood-list em, .pv-mood-empty) { color: #7f93a8 !important; }
+:root[data-theme='winter'] :is(.pv-next-num b, .pv-stat b) { color: #5f95cc !important; }
+:root[data-theme='winter'] .pv-swatch.active { border-color: #a9cbea !important; background: linear-gradient(170deg, #f7fbff, #e9f4fd) !important; box-shadow: 0 10px 20px rgba(96, 138, 182, .2) !important; }
+:root[data-theme='winter'] .pv-pet-say { background: rgba(255, 255, 255, .9) !important; border-color: #dbe8f5 !important; color: #5a7d9e !important; box-shadow: 0 8px 18px rgba(96, 138, 182, .16) !important; }
+:root[data-theme='winter'] .pv-pet-say.on { color: #3d6f9f !important; }
+:root[data-theme='winter'] .pv-pet-ring { border-color: rgba(126, 176, 222, .42) !important; }
+:root[data-theme='winter'] .pv-pet-glow { background: radial-gradient(circle at 50% 62%, rgba(255, 206, 168, .3), rgba(150, 196, 236, .2) 54%, transparent 74%) !important; }
+
+/* 纪念日天数牌 */
+:root[data-theme='winter'] :is(.an-ribbon, .an-track) { background: rgba(240, 248, 255, .88) !important; border-color: #dfeaf6 !important; }
+:root[data-theme='winter'] .an-unit .an-digit { color: #5f95cc !important; }
+:root[data-theme='winter'] .an-unit.days .an-digit { color: #3f6f9d !important; }
+:root[data-theme='winter'] .an-unit.sec .an-digit { color: #e09a6f !important; }
+
+/* 首页小条与心情卡 */
+:root[data-theme='winter'] :is(.hv-today, .hv-note) {
+  background: #fdfeff !important;
+  border-color: #e3eef9 !important;
+  box-shadow: 0 12px 28px rgba(96, 138, 182, .12) !important;
+}
+:root[data-theme='winter'] :is(.hv-today-date, .hv-note p) { color: #5a7186 !important; }
+:root[data-theme='winter'] .hv-today-next { color: #4f86bd !important; }
+:root[data-theme='winter'] .hv-note-mark { color: #cfe0ef !important; }
+:root[data-theme='winter'] .hv-note-seal { background: #ffffff !important; border-color: #dfeaf6 !important; color: #5f95cc !important; }
+:root[data-theme='winter'] .mo-card {
+  background: linear-gradient(150deg, #f8fcff, #eef6ff 60%, #fdfeff) !important;
+  border-color: #dfeaf6 !important;
+  box-shadow: 0 14px 32px rgba(96, 138, 182, .15) !important;
+}
+:root[data-theme='winter'] .mo-card::after { border-color: #e6f0fa !important; }
+:root[data-theme='winter'] :is(.mo-head h3, .mo-label, .mo-done-copy strong) { color: #34506f !important; }
+:root[data-theme='winter'] :is(.mo-ask, .mo-done-copy p, .mo-done-copy small, .mo-head span) { color: #7f93a8 !important; }
+:root[data-theme='winter'] .mo-opt { background: #f8fcff !important; border-color: #e2eefa !important; }
+:root[data-theme='winter'] .mo-opt.active { border-color: #9fc6e8 !important; box-shadow: 0 10px 22px rgba(120, 168, 220, .26) !important; }
+:root[data-theme='winter'] .mo-editor input { background: #f8fcff !important; border-color: #dbe8f5 !important; color: #2f4057 !important; }
+:root[data-theme='winter'] .mo-editor input::placeholder { color: #9db2c6 !important; }
+:root[data-theme='winter'] .mo-done-emoji { background: linear-gradient(160deg, #eef7ff, #f7fbff) !important; border-color: #dfeaf6 !important; }
+
+/* 冬季：把页面里零散的粉装饰压成冷光 */
+:root[data-theme='winter'] .an-hero { box-shadow: 0 20px 44px rgba(96, 138, 182, .2), inset 0 1px 0 rgba(255, 255, 255, .9) !important; }
+:root[data-theme='winter'] .an-hero::after { border-color: rgba(196, 220, 242, .8) !important; }
+:root[data-theme='winter'] .an-hero-glow { background: radial-gradient(circle, rgba(186, 218, 246, .6), rgba(186, 218, 246, 0) 70%) !important; }
+:root[data-theme='winter'] .an-hero-glow.warm { background: radial-gradient(circle, rgba(255, 208, 178, .5), rgba(255, 208, 178, 0) 70%) !important; }
+:root[data-theme='winter'] .an-hero-title { color: #4f7ba6 !important; }
+:root[data-theme='winter'] .an-track i { background: linear-gradient(90deg, #b5d6f2, #86b4e2) !important; box-shadow: 0 0 10px rgba(120, 172, 220, .6) !important; }
+:root[data-theme='winter'] .pv-cover { box-shadow: 0 18px 40px rgba(92, 132, 176, .3) !important; }
+:root[data-theme='winter'] .pv-pet-star { color: #bfdcf5 !important; text-shadow: 0 0 8px rgba(160, 205, 240, .95) !important; }
+:root[data-theme='winter'] .message-toast {
+  background: rgba(255, 255, 255, .95) !important;
+  border-color: #e2edf8 !important;
+  color: #2f4057 !important;
+  box-shadow: 0 14px 32px rgba(96, 138, 182, .22) !important;
+}
+:root[data-theme='winter'] .message-toast :is(strong, small) { color: #2f4057 !important; }
+:root[data-theme='winter'] .message-toast svg { color: #6d9ecf !important; }
+:root[data-theme='winter'] .mo-card.tone-happy { background: linear-gradient(150deg, #fbfdff, #eff6fd 60%, #fdfeff) !important; }
+:root[data-theme='winter'] .mo-card.tone-love { background: linear-gradient(150deg, #fbfdff, #eff6fd 60%, #fdfeff) !important; }
+:root[data-theme='winter'] .mo-card.tone-tired { background: linear-gradient(150deg, #fbfdff, #eef5fc 60%, #fdfeff) !important; }
+:root[data-theme='winter'] .mo-card.tone-sad { background: linear-gradient(150deg, #fbfdff, #eef3fa 60%, #fdfeff) !important; }
+:root[data-theme='winter'] .mo-blob { background: radial-gradient(circle, rgba(186, 218, 246, .55), rgba(186, 218, 246, 0) 68%) !important; }
+:root[data-theme='winter'] .mo-sparkle { box-shadow: 0 0 8px rgba(150, 198, 236, .95) !important; }
+:root[data-theme='winter'] .mo-ring { border-color: rgba(196, 220, 242, .7) !important; }
+:root[data-theme='winter'] .mo-halo { background: radial-gradient(circle, rgba(170, 206, 240, .5), rgba(170, 206, 240, 0) 66%) !important; }
+:root[data-theme='winter'] .mo-head span { color: #a9bccd !important; }
+:root[data-theme='winter'] .an-milestone-row b { color: #4f86bd !important; }
+:root[data-theme='winter'] .an-since i { background: #a8ccea !important; box-shadow: 0 0 0 3px rgba(168, 204, 234, .25) !important; }
+:root[data-theme='winter'] .an-heart { color: #e08fb0 !important; }
+:root[data-theme='winter'] .pv-theme header > span { color: #a9bccd !important; }
+:root[data-theme='winter'] .pv-next-star { color: #c3ddf3 !important; }
+:root[data-theme='winter'] .pv-spark { color: #cfe3f5 !important; }
+:root[data-theme='winter'] .pv-pet-ripple { border-color: rgba(150, 198, 236, .8) !important; }
+:root[data-theme='winter'] .pv-stat::before { background: radial-gradient(circle, rgba(170, 208, 240, .34), transparent 70%) !important; }
+:root[data-theme='winter'] .pv-cover .pv-days { background: rgba(38, 60, 90, .32) !important; border-color: rgba(214, 232, 248, .48) !important; text-shadow: 0 1px 6px rgba(20, 38, 60, .35); }
+:root[data-theme='winter'] .pv-cover .pv-days span { color: #ffffff !important; }
+:root[data-theme='winter'] .pv-cover .pv-days svg { color: #ffffff !important; }
 </style>
