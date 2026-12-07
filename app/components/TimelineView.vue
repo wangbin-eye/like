@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { ArrowLeft, Bookmark, CalendarDays, Camera, Edit3, Heart, ImagePlus, LoaderCircle, MapPin, MessageCircle, MoreHorizontal, Plus, Send, Trash2, X } from '@lucide/vue'
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, computed } from 'vue'
+import { Bookmark, CalendarDays, Camera, Edit3, Heart, ImagePlus, LoaderCircle, MapPin, MessageCircle, MoreHorizontal, Plus, Send, Trash2, X } from '@lucide/vue'
 import type { Memory, MemoryPhoto } from '~/composables/useMemories'
 import { refreshMediaElement } from '~/composables/useMediaUrls'
+import { useAnniversaries } from '../composables/useAnniversaries'
+import { useTheme } from '../composables/useTheme'
+import { useAsset } from '../composables/useAsset'
 
 const { memories, memoriesLoading, memoriesLoadingMore, memoriesHasMore, loadMemories, loadMoreMemories, createMemory, updateMemory, deleteMemory, toggleFavorite, toggleReaction, addComment } = useMemories()
 const { $supabase } = useNuxtApp()
-const emit = defineEmits<{ back: [] }>()
+const { loveDays, relationshipStart, loadAnniversaries } = useAnniversaries()
+const { current } = useTheme()
+const asset = useAsset()
+
 const editorOpen = ref(false)
 const editingId = ref<string | null>(null)
 const content = ref('')
@@ -21,11 +28,89 @@ const commentOpenId = ref<string | null>(null)
 const commentDrafts = reactive<Record<string, string>>({})
 const reactionEmojis = ['❤️', '😂', '🥹']
 
+const months = computed(() => {
+  const s = new Date(`${relationshipStart.value || '2025-10-06'}T00:00:00`)
+  const n = new Date()
+  let diff = (n.getFullYear() - s.getFullYear()) * 12 + (n.getMonth() - s.getMonth())
+  if (n.getDate() < s.getDate()) diff--
+  return Math.max(0, diff)
+})
+const photoCount = computed(() => memories.value.reduce((sum, item) => sum + item.photos.length, 0))
+
+const quote = computed(() => {
+  const map: Record<string, [string, string]> = {
+    starry: ['有你在，', '每一天都是星光。'],
+    winter: ['把这一年的雪，', '都写进我们的故事。'],
+    sakura: ['花开的时候，', '想起的都是你。'],
+    dream: ['梦里牵着的手，', '醒来也还在。'],
+    cream: ['把普通的日子，', '过成甜甜的。'],
+  }
+  return map[current.value] || map.sakura!
+})
+
+const filters = [
+  { id: 'all', label: '全部' },
+  { id: 'photo', label: '照片' },
+  { id: 'place', label: '地点' },
+  { id: 'fav', label: '收藏' },
+] as const
+const activeFilter = ref<(typeof filters)[number]['id']>('all')
+const shownMemories = computed(() => {
+  const list = memories.value
+  if (activeFilter.value === 'photo') return list.filter(item => item.photos.length)
+  if (activeFilter.value === 'place') return list.filter(item => !!item.location)
+  if (activeFilter.value === 'fav') return list.filter(item => item.isFavorite)
+  return list
+})
+
+function splitContent(text: string) {
+  const value = (text || '').trim()
+  if (!value) return { lead: '', rest: '' }
+  const match = value.match(/^([\s\S]{1,46}?[。！？!?\n])/)
+  if (match && match[1].trim().length < value.length) {
+    return { lead: match[1].trim(), rest: value.slice(match[1].length).trim() }
+  }
+  return { lead: value, rest: '' }
+}
+function scriptDate(date: string) {
+  return (date || '').slice(0, 10).replace(/-/g, ' · ')
+}
+function displayAuthor(name: string) {
+  return !name || name === 'wbcjq' ? '王彬' : name
+}
+
+const litId = ref<string | null>(null)
+let observer: IntersectionObserver | null = null
+function observeEntries() {
+  observer?.disconnect()
+  if (!import.meta.client) return
+  const nodes = document.querySelectorAll('.tl-entry')
+  if (!nodes.length) return
+  observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) litId.value = (entry.target as HTMLElement).dataset.id || null
+    }
+  }, { rootMargin: '-42% 0px -46% 0px', threshold: 0 })
+  nodes.forEach(node => observer!.observe(node))
+}
+watch([shownMemories, memoriesLoading], async () => {
+  await nextTick()
+  observeEntries()
+})
+
 async function handleTimelineScroll() {
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) await loadMoreMemories()
 }
-onMounted(async () => { await loadMemories(); window.addEventListener('scroll', handleTimelineScroll, { passive: true }) })
-onBeforeUnmount(() => window.removeEventListener('scroll', handleTimelineScroll))
+onMounted(async () => {
+  await Promise.all([loadMemories(), loadAnniversaries()])
+  window.addEventListener('scroll', handleTimelineScroll, { passive: true })
+  await nextTick()
+  observeEntries()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleTimelineScroll)
+  observer?.disconnect()
+})
 
 function openCreate() { resetEditor(); editorOpen.value = true }
 function openEdit(memory: Memory) {
@@ -60,32 +145,123 @@ defineExpose({ openCreate })
 
 <template>
   <section class="timeline-view">
-    <header class="timeline-header">
-      <button class="page-back" type="button" aria-label="返回首页" title="返回首页" @click="emit('back')"><ArrowLeft :size="17" /><span>首页</span></button>
-      <div><p class="eyebrow">OUR MEMORIES</p><h1>我们的时光</h1><span>一起收藏那些值得反复想起的日子。</span></div>
-      <button class="new-memory" type="button" @click="openCreate"><Plus :size="18" /> 记录此刻</button>
+    <header class="tl-head">
+      <div class="tl-title">
+        <h1>时光<span>·</span>我们的故事</h1>
+        <p>记录相遇的每一天</p>
+      </div>
     </header>
-    <div class="timeline-summary"><div><strong>{{ memories.length }}</strong><span>共同回忆</span></div><i /><div><strong>{{ memories.reduce((sum, item) => sum + item.photos.length, 0) }}</strong><span>珍藏照片</span></div><Camera :size="24" /></div>
-    <div v-if="memoriesLoading" class="timeline-state"><LoaderCircle class="spin" :size="24" /> 正在打开时光册</div>
-    <div v-else-if="!memories.length" class="timeline-state empty"><ImagePlus :size="34" /><h3>第一条回忆，从今天开始</h3><p>写下故事，也可以加上照片和地点。</p><button type="button" @click="openCreate">创建回忆</button></div>
-    <div v-else class="timeline-list">
-      <article v-for="memory in memories" :key="memory.id" class="timeline-entry">
-        <div class="timeline-date"><span>{{ memory.memoryDate.slice(5, 7) }}月</span><strong>{{ memory.memoryDate.slice(8, 10) }}</strong></div>
-        <div class="timeline-dot" />
+
+    <section class="tl-cover">
+      <img :src="asset('/cover-timeline.jpg')" alt="" aria-hidden="true" fetchpriority="high">
+      <div class="tl-stats">
+        <span class="tl-stat"><b>{{ loveDays }}</b><small>天</small><Heart :size="9" fill="currentColor" class="tl-stat-heart" /></span>
+        <span class="tl-stat"><b>{{ months }}</b><small>个月</small></span>
+        <span class="tl-stat"><b>{{ memories.length }}</b><small>段回忆</small></span>
+      </div>
+      <p class="tl-quote">{{ quote[0] }}<br>{{ quote[1] }}</p>
+    </section>
+
+    <nav class="tl-filters" aria-label="筛选回忆">
+      <button
+        v-for="item in filters"
+        :key="item.id"
+        type="button"
+        :class="{ active: activeFilter === item.id }"
+        @click="activeFilter = item.id"
+      >
+        {{ item.label }}
+      </button>
+    </nav>
+
+    <div v-if="memoriesLoading" class="timeline-state"><LoaderCircle class="spin" :size="22" /> 正在打开时光册</div>
+    <div v-else-if="!shownMemories.length" class="timeline-state empty">
+      <ImagePlus :size="30" />
+      <h3>{{ memories.length ? '这一类还没有回忆' : '第一条回忆，从今天开始' }}</h3>
+      <p>{{ memories.length ? '换个筛选，或再记录一段新的时光。' : '写下故事，也可以加上照片和地点。' }}</p>
+      <button type="button" @click="openCreate">记录此刻</button>
+    </div>
+    <div v-else class="tl-list">
+      <article
+        v-for="memory in shownMemories"
+        :key="memory.id"
+        class="tl-entry"
+        :class="{ lit: litId === memory.id }"
+        :data-id="memory.id"
+      >
+        <span class="tl-node" aria-hidden="true" />
         <div class="memory-card">
-          <div class="memory-card-head"><span>{{ formatDate(memory.memoryDate) }} · {{ memory.authorName }} 记录</span><div class="entry-menu"><button type="button" aria-label="更多操作" @click="menuId = menuId === memory.id ? null : memory.id"><MoreHorizontal :size="20" /></button><div v-if="menuId === memory.id"><button type="button" @click="openEdit(memory)"><Edit3 :size="15" /> 编辑</button><button class="danger" type="button" @click="remove(memory)"><Trash2 :size="15" /> 删除</button></div></div></div>
-          <div v-if="memory.photos.length" class="photo-grid" :class="`count-${Math.min(memory.photos.length, 3)}`"><template v-for="(photo, photoIndex) in memory.photos" :key="photo.path || photo.url"><div v-if="!photo.url" class="photo-placeholder"><LoaderCircle class="spin" :size="18"/></div><img v-else :src="photo.url" alt="共同回忆照片" :loading="photoIndex < 3 ? 'eager' : 'lazy'" :fetchpriority="photoIndex < 2 ? 'high' : 'low'" decoding="async" @error="refreshMemoryPhoto($event, photo)"></template></div>
-          <p>{{ memory.content }}</p>
-          <div v-if="memory.location" class="entry-location"><MapPin :size="14" /> {{ memory.location }}</div>
-          <div class="memory-interactions"><button type="button" :class="{active: memory.isFavorite}" @click="favorite(memory)"><Bookmark :size="15" :fill="memory.isFavorite ? 'currentColor' : 'none'" /> 收藏 <small v-if="memory.favoriteCount">{{ memory.favoriteCount }}</small></button><button v-for="emoji in reactionEmojis" :key="emoji" type="button" :class="{active: memory.reactions?.[emoji]?.reacted}" @click="react(memory, emoji)">{{ emoji }} <small v-if="memory.reactions?.[emoji]?.count">{{ memory.reactions[emoji].count }}</small></button><button type="button" @click="commentOpenId = commentOpenId === memory.id ? null : memory.id"><MessageCircle :size="15" /> 评论 <small v-if="memory.comments?.length">{{ memory.comments.length }}</small></button></div>
-          <div v-if="commentOpenId === memory.id" class="memory-comments"><div v-if="memory.comments?.length" class="comment-list"><p v-for="comment in memory.comments.slice(0, 3)" :key="comment.id"><strong>{{ comment.authorName }}</strong><span>{{ comment.content }}</span></p></div><div class="comment-compose"><input v-model="commentDrafts[memory.id]" maxlength="240" placeholder="写一句回应…" @keyup.enter="submitComment(memory)"><button type="button" aria-label="发送评论" title="发送评论" @click="submitComment(memory)"><Send :size="15" /></button></div></div>
+          <div class="tl-card-head">
+            <span v-if="!memory.photos.length" class="tl-script">{{ scriptDate(memory.memoryDate) }}</span>
+            <span v-else class="tl-badge">{{ displayAuthor(memory.authorName) }} 记录</span>
+            <div class="entry-menu">
+              <button type="button" aria-label="更多操作" @click="menuId = menuId === memory.id ? null : memory.id"><MoreHorizontal :size="18" /></button>
+              <div v-if="menuId === memory.id">
+                <button type="button" @click="openEdit(memory)"><Edit3 :size="15" /> 编辑</button>
+                <button class="danger" type="button" @click="remove(memory)"><Trash2 :size="15" /> 删除</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="memory.photos.length" class="tl-photo">
+            <img
+              v-if="memory.photos[0]?.url"
+              :src="memory.photos[0].url"
+              alt="共同回忆照片"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+              @error="refreshMemoryPhoto($event, memory.photos[0]!)"
+            >
+            <div v-else class="photo-placeholder"><LoaderCircle class="spin" :size="18" /></div>
+            <span class="tl-photo-date">{{ scriptDate(memory.memoryDate) }}</span>
+          </div>
+          <div v-if="memory.photos.length > 1" class="tl-thumbs">
+            <div v-for="photo in memory.photos.slice(1)" :key="photo.path || photo.url">
+              <img v-if="photo.url" :src="photo.url" alt="共同回忆照片" loading="lazy" decoding="async" @error="refreshMemoryPhoto($event, photo)">
+              <div v-else class="photo-placeholder small"><LoaderCircle class="spin" :size="13" /></div>
+            </div>
+          </div>
+
+          <p class="tl-lead">{{ splitContent(memory.content).lead }}</p>
+          <p v-if="splitContent(memory.content).rest" class="tl-body">{{ splitContent(memory.content).rest }}</p>
+
+          <span v-if="memory.location" class="tl-loc"><MapPin :size="12" /> {{ memory.location }}</span>
+
+          <div class="tl-acts">
+            <button type="button" :class="{ active: memory.isFavorite }" @click="favorite(memory)">
+              <Bookmark :size="13" :fill="memory.isFavorite ? 'currentColor' : 'none'" /> 收藏 <small v-if="memory.favoriteCount">{{ memory.favoriteCount }}</small>
+            </button>
+            <button v-for="emoji in reactionEmojis" :key="emoji" type="button" :class="{ active: memory.reactions?.[emoji]?.reacted }" @click="react(memory, emoji)">
+              {{ emoji }} <small v-if="memory.reactions?.[emoji]?.count">{{ memory.reactions[emoji].count }}</small>
+            </button>
+            <button type="button" @click="commentOpenId = commentOpenId === memory.id ? null : memory.id">
+              <MessageCircle :size="13" /> 评论 <small v-if="memory.comments?.length">{{ memory.comments.length }}</small>
+            </button>
+          </div>
+
+          <div v-if="commentOpenId === memory.id" class="memory-comments">
+            <div v-if="memory.comments?.length" class="comment-list">
+              <p v-for="comment in memory.comments.slice(0, 3)" :key="comment.id"><strong>{{ comment.authorName }}</strong><span>{{ comment.content }}</span></p>
+            </div>
+            <div class="comment-compose">
+              <input v-model="commentDrafts[memory.id]" maxlength="240" placeholder="写一句回应…" @keyup.enter="submitComment(memory)">
+              <button type="button" aria-label="发送评论" title="发送评论" @click="submitComment(memory)"><Send :size="15" /></button>
+            </div>
+          </div>
         </div>
       </article>
     </div>
+
     <div v-if="memoriesLoadingMore" class="timeline-loading-more"><LoaderCircle class="spin" :size="15" /> 正在加载更早的回忆</div>
     <div v-else-if="!memoriesHasMore && memories.length" class="timeline-end">已经看到最早的一页回忆</div>
 
-    <div v-if="editorOpen" class="editor-overlay" @click.self="closeEditor">
+    <Teleport to="body">
+      <button v-if="!editorOpen" class="tl-add" type="button" aria-label="记录此刻" title="记录此刻" @click="openCreate"><Plus :size="22" /><span class="sr-only">记录此刻</span></button>
+    </Teleport>
+
+    <Teleport to="body">
+      <div v-if="editorOpen" class="editor-overlay" @click.self="closeEditor">
       <section class="memory-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
         <header><div><p class="eyebrow">NEW STORY</p><h2 id="editor-title">{{ editingId ? '编辑这段时光' : '记录此刻' }}</h2></div><button type="button" aria-label="关闭" @click="closeEditor"><X :size="20" /></button></header>
         <label class="story-field"><span>这天发生了什么？</span><textarea v-model="content" maxlength="1000" rows="6" placeholder="把想记住的细节写下来……" /><small>{{ content.length }}/1000</small></label>
@@ -94,26 +270,141 @@ defineExpose({ openCreate })
         <p v-if="errorMessage" class="editor-error">{{ errorMessage }}</p>
         <footer><button type="button" @click="closeEditor">取消</button><button class="save-button" type="button" :disabled="saving" @click="save"><LoaderCircle v-if="saving" class="spin" :size="17" /> {{ editingId ? '保存修改' : '保存回忆' }}</button></footer>
       </section>
-    </div>
+      </div>
+    </Teleport>
   </section>
 </template>
 
 <style scoped>
-.timeline-header h1{font-weight:800!important;color:#4d2c57}.new-memory{border-radius:23px!important;background:linear-gradient(135deg,#8b4db9,#d85f99)!important;box-shadow:0 13px 27px rgba(131,63,157,.22)}.timeline-summary{border-color:rgba(180,102,210,.2)!important;border-radius:29px!important;background:linear-gradient(135deg,rgba(239,218,255,.82),rgba(255,226,238,.8))!important}.memory-card{border-color:rgba(179,113,204,.18)!important;border-radius:29px!important;background:rgba(255,250,255,.9)!important;box-shadow:0 20px 48px rgba(101,57,120,.1)!important}.timeline-dot{background:#d76fa4!important;box-shadow:0 0 0 4px rgba(194,121,222,.2)!important}.memory-editor{border-radius:32px!important;background:linear-gradient(145deg,#fffaff,#fff5fa)!important}.story-field textarea,.field-row label>div{border-radius:20px!important}.save-button{border-radius:22px!important;background:linear-gradient(135deg,#8b4db9,#d85f99)!important}
-.timeline-view{width:min(100%,1000px);margin:0 auto}.timeline-header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:14px 0 28px}.timeline-header h1{margin:0 0 7px;font-size:32px;font-weight:650}.timeline-header>div>span{color:#89818f;font-size:13px}.new-memory,.save-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:15px;background:#332f3a;color:#fff;font-size:12px;font-weight:750;cursor:pointer}.timeline-summary{display:flex;align-items:center;gap:22px;padding:22px 26px;border:1px solid rgba(102,82,126,.08);border-radius:22px;background:rgba(255,255,255,.78);box-shadow:0 14px 40px rgba(76,59,96,.05)}.timeline-summary div{display:flex;align-items:baseline;gap:7px}.timeline-summary strong{font-size:25px}.timeline-summary span{color:#8c8494;font-size:11px}.timeline-summary i{width:1px;height:28px;background:#e8e3eb}.timeline-summary>svg{margin-left:auto;color:#c193a8}.timeline-list{position:relative;margin-top:32px}.timeline-list:before{content:'';position:absolute;top:8px;bottom:0;left:86px;width:1px;background:#dfd7e7}.timeline-entry{position:relative;display:grid;grid-template-columns:62px 18px 1fr;gap:16px;margin-bottom:26px}.timeline-date{text-align:right}.timeline-date span,.timeline-date strong{display:block}.timeline-date span{color:#a097a8;font-size:10px}.timeline-date strong{font-size:22px;font-weight:620}.timeline-dot{z-index:1;width:11px;height:11px;margin:8px auto 0;border:3px solid #faf9fc;border-radius:50%;background:#b098d5;box-shadow:0 0 0 1px #c5b4dd}.memory-card{min-width:0;padding:22px;border:1px solid rgba(102,82,126,.08);border-radius:22px;background:rgba(255,255,255,.88);box-shadow:0 16px 42px rgba(76,59,96,.055)}.memory-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#a097a8;font-size:10px}.entry-menu{position:relative}.entry-menu>button{display:grid;place-items:center;width:34px;height:30px;border:0;border-radius:10px;background:transparent;color:#8f8697;cursor:pointer}.entry-menu>div{position:absolute;z-index:3;right:0;top:34px;min-width:105px;padding:6px;border:1px solid #e9e3ec;border-radius:12px;background:white;box-shadow:0 12px 30px rgba(60,47,72,.12)}.entry-menu>div button{display:flex;align-items:center;gap:7px;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;font-size:11px;cursor:pointer}.entry-menu .danger{color:#bd5776}.photo-grid{display:grid;gap:6px;overflow:hidden;margin-bottom:16px;border-radius:16px}.photo-grid img{width:100%;height:100%;min-height:190px;max-height:380px;object-fit:cover}.photo-grid.count-2,.photo-grid.count-3{grid-template-columns:repeat(2,1fr)}.photo-grid.count-3 img:first-child{grid-row:span 2}.memory-card>p{margin:0;color:#5f5865;font-size:13px;line-height:1.85;white-space:pre-wrap}.entry-location{display:flex;align-items:center;gap:6px;margin-top:14px;color:#9b8fa2;font-size:10px}.timeline-state{display:flex;align-items:center;justify-content:center;gap:10px;min-height:320px;color:#938a9b;font-size:12px}.timeline-state.empty{flex-direction:column;text-align:center}.timeline-state.empty svg{color:#b79ed9}.timeline-state.empty h3{margin:8px 0 0;color:#403a46;font-size:17px}.timeline-state.empty p{margin:0}.timeline-state.empty button{margin-top:12px;padding:10px 15px;border:0;border-radius:13px;background:#eee8f7;color:#705794;font-weight:700}.editor-overlay{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:20px;background:rgba(45,39,52,.28);backdrop-filter:blur(10px)}.memory-editor{overflow:auto;width:min(100%,620px);max-height:calc(100vh - 40px);padding:28px;border:1px solid rgba(255,255,255,.9);border-radius:25px;background:#fdfcfe;box-shadow:0 30px 80px rgba(50,39,61,.18)}.memory-editor>header{display:flex;justify-content:space-between}.memory-editor h2{margin:0;font-size:23px}.memory-editor>header button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:12px;background:#f0ebf5;cursor:pointer}.story-field,.field-row label{display:block}.story-field{position:relative;margin-top:24px}.story-field>span,.field-row label>span,.photo-field>div:first-child>span{display:block;margin-bottom:8px;color:#655e6c;font-size:11px;font-weight:700}.story-field textarea{width:100%;resize:vertical;padding:15px;border:1px solid #e5dfe8;border-radius:15px;outline:0;background:white;font:inherit;font-size:13px;line-height:1.7}.story-field textarea:focus{border-color:#b8a2db;box-shadow:0 0 0 4px rgba(168,139,216,.1)}.story-field>small{position:absolute;right:12px;bottom:10px;color:#aaa2b1;font-size:9px}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:17px}.field-row label>div{display:flex;align-items:center;gap:9px;height:47px;padding:0 13px;border:1px solid #e5dfe8;border-radius:14px;background:#fff;color:#9f96a7}.field-row input{width:100%;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:11px}.photo-field{margin-top:19px}.photo-field>div:first-child{display:flex;justify-content:space-between}.photo-field>div:first-child small{color:#a49ca9;font-size:9px}.preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}.preview-grid>div{position:relative;aspect-ratio:1}.preview-grid img{width:100%;height:100%;border-radius:11px;object-fit:cover}.preview-grid button{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:8px;background:rgba(38,33,43,.7);color:white}.upload-button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:1px dashed #cdbfe0;border-radius:13px;background:#f7f3fb;color:#795fa0;font-size:11px;font-weight:700;cursor:pointer}.editor-error{margin:12px 0 0;color:#bd5776;font-size:11px}.memory-editor>footer{display:flex;justify-content:flex-end;gap:10px;margin-top:23px}.memory-editor>footer>button{min-height:44px;padding:0 18px;border:0;border-radius:14px;background:#f0ebf3;font-size:11px;font-weight:700;cursor:pointer}.memory-editor>footer>.save-button{background:#332f3a;color:white}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.photo-placeholder{display:grid;place-items:center;min-height:190px;background:linear-gradient(135deg,#f1eaf5,#fbeef4);color:#b18ec1}
-.timeline-loading-more,.timeline-end{display:flex;align-items:center;justify-content:center;gap:7px;padding:18px;color:#927e96;font-size:10px}.timeline-end{color:#aa9bab}
-@media(max-width:650px){.timeline-header{align-items:flex-start}.timeline-header h1{font-size:26px}.timeline-header>div>span{font-size:11px}.new-memory{width:44px;padding:0;font-size:0}.timeline-summary{padding:18px}.timeline-list:before{left:8px}.timeline-entry{grid-template-columns:18px 1fr;gap:10px}.timeline-date{display:none}.timeline-dot{grid-column:1}.memory-card{grid-column:2;padding:16px}.photo-grid img{min-height:135px}.editor-overlay{padding:0;align-items:end}.memory-editor{max-height:92vh;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:25px 25px 0 0}.field-row{grid-template-columns:1fr}.preview-grid{grid-template-columns:repeat(3,1fr)}}
-</style>
-<style scoped>
-.memory-interactions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(169,108,193,.13)}.memory-interactions button{display:flex;align-items:center;gap:4px;min-height:29px;padding:0 8px;border:1px solid rgba(169,108,193,.14);border-radius:10px;background:rgba(255,255,255,.55);color:#8e7295;font-size:10px;cursor:pointer}.memory-interactions button.active{border-color:rgba(201,91,147,.3);background:linear-gradient(135deg,#ffe4ef,#eadcff);color:#a34b82}.memory-interactions small{font-size:9px}.memory-comments{margin-top:9px;padding:10px;border-radius:13px;background:rgba(249,241,250,.72)}.comment-list{display:grid;gap:7px;margin-bottom:9px}.comment-list p{display:flex;gap:6px;margin:0;color:#79677d;font-size:10px;line-height:1.5}.comment-list strong{flex:none;color:#8e5686}.comment-list span{min-width:0;overflow-wrap:anywhere}.comment-compose{display:flex;gap:6px}.comment-compose input{min-width:0;flex:1;height:31px;padding:0 9px;border:1px solid rgba(169,108,193,.18);border-radius:9px;outline:none;background:#fff;color:#624d69;font:inherit;font-size:10px}.comment-compose button{display:grid;place-items:center;width:32px;height:31px;border:0;border-radius:9px;background:linear-gradient(135deg,#8b4db9,#d85f99);color:#fff;cursor:pointer}
-</style>
-<style scoped>
-@media(max-width:650px){.editor-overlay{inset:0;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));align-items:end}.memory-editor{display:flex;width:100%;height:auto;max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));padding:20px 16px 0;flex-direction:column;overflow-y:auto;border-radius:24px 24px 0 0!important}.memory-editor>footer{position:sticky;z-index:6;bottom:0;width:auto;margin:18px -16px 0;padding:12px 16px max(14px,env(safe-area-inset-bottom));background:#fff8fc;box-shadow:0 -10px 28px rgba(84,48,96,.09)}.memory-editor>footer>button{min-height:48px}.memory-editor>footer>.save-button{min-width:0;flex:1;justify-content:center;white-space:nowrap}}
-</style>
-<style scoped>
-@media(max-width:650px){.editor-overlay{padding-top:env(safe-area-inset-top)}.memory-editor{max-height:calc(100dvh - env(safe-area-inset-top))}.timeline-header h1{font-size:23px!important}.memory-card>p{font-size:12px}}
-</style>
-<style scoped>
-.timeline-entry { content-visibility: auto; contain-intrinsic-size: 260px 420px; }
+.timeline-view{
+  --script: 'STXingkai','Xingkai SC','KaiTi','STKaiti','Kaiti SC',serif;
+  width:min(100%,1000px);margin:0 auto;padding-bottom:96px;
+}
+.tl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:4px 2px 14px}
+.tl-title h1{margin:0;font-family:var(--script);font-size:30px;line-height:1.2;font-weight:400;letter-spacing:1.5px;color:var(--ink)}
+.tl-title h1 span{color:var(--pink);margin:0 3px}
+.tl-title p{margin:5px 0 0;font-size:10.5px;letter-spacing:2.4px;color:var(--muted)}
+.tl-new{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--pink-soft);color:var(--pink);cursor:pointer}
+
+.tl-cover{position:relative;overflow:hidden;border-radius:26px;aspect-ratio:2/1.02;box-shadow:0 20px 44px rgba(18,26,52,.3);background:#0b1530}
+.tl-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tl-cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,32,.24),rgba(8,14,32,.02) 42%,rgba(8,14,32,.5))}
+.tl-stats{position:absolute;z-index:2;left:12px;top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.tl-stat{display:inline-flex;align-items:baseline;gap:3px;padding:6px 11px;border:1px solid rgba(255,255,255,.3);border-radius:13px;background:rgba(12,22,44,.42);backdrop-filter:blur(12px);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.tl-stat b{font-size:18px;font-weight:900;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.tl-stat small{font-size:9px;opacity:.88}
+.tl-stat-heart{color:#ffb4d4;margin-left:1px;transform:translateY(-2px)}
+.tl-quote{position:absolute;z-index:2;right:16px;bottom:14px;margin:0;text-align:right;font-family:var(--script);font-size:15px;line-height:1.55;letter-spacing:.5px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+
+.tl-filters{display:flex;gap:8px;padding:14px 2px 2px;overflow-x:auto;scrollbar-width:none}
+.tl-filters::-webkit-scrollbar{display:none}
+.tl-filters button{flex:none;height:35px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:var(--pink-soft);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.tl-filters button.active{border-color:transparent;background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff;box-shadow:0 8px 18px rgba(150,90,180,.26);transform:translateY(-1px)}
+
+.tl-list{position:relative;margin-top:16px}
+.tl-list::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:2px;border-radius:2px;background:linear-gradient(180deg,transparent,var(--lavender) 10%,var(--pink) 58%,rgba(255,255,255,0) 100%);opacity:.75}
+.tl-entry{position:relative;padding-left:24px;margin-bottom:16px;content-visibility:auto;contain-intrinsic-size:260px 320px}
+.tl-node{position:absolute;left:0;top:22px;width:11px;height:11px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 3px var(--surface-solid),0 0 14px var(--pink);animation:tlPulse 2.8s ease-in-out infinite}
+.tl-entry.lit .tl-node{box-shadow:0 0 0 3px var(--surface-solid),0 0 22px var(--pink)}
+.tl-entry.lit .memory-card{transform:translateY(-2px);box-shadow:0 26px 56px rgba(90,60,120,.18)}
+@keyframes tlPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.25);opacity:1}}
+
+.memory-card{padding:13px;border:1px solid var(--line);border-radius:20px;background:var(--surface);backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(90,60,120,.1);transition:transform .3s ease,box-shadow .3s ease}
+.tl-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.tl-script{font-family:var(--script);font-size:18px;letter-spacing:1px;color:var(--pink)}
+.tl-badge{font-size:9.5px;letter-spacing:.3px;color:var(--muted)}
+.entry-menu{position:relative;flex:none}
+.entry-menu>button{display:grid;place-items:center;width:30px;height:26px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
+.entry-menu>div{position:absolute;z-index:3;right:0;top:30px;min-width:106px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-solid);box-shadow:0 14px 32px rgba(40,30,60,.16)}
+.entry-menu>div button{display:flex;align-items:center;gap:7px;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:11px;cursor:pointer}
+.entry-menu .danger{color:#bd5776}
+
+.tl-photo{position:relative;overflow:hidden;margin-bottom:10px;border-radius:15px;aspect-ratio:16/10;background:var(--pink-soft)}
+.tl-photo>img{width:100%;height:100%;object-fit:cover;display:block}
+.tl-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(10,14,26,.58))}
+.tl-photo-date{position:absolute;z-index:2;left:12px;bottom:9px;font-family:var(--script);font-size:16px;letter-spacing:1px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.tl-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.tl-thumbs>div{aspect-ratio:1;overflow:hidden;border-radius:9px;background:var(--pink-soft)}
+.tl-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+
+.tl-lead{margin:0;font-size:13.5px;font-weight:800;line-height:1.75;color:var(--ink)}
+.tl-body{margin:5px 0 0;font-size:12.5px;line-height:1.9;color:var(--muted);white-space:pre-wrap}
+.tl-loc{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:4px 9px;border-radius:999px;background:var(--pink-soft);color:var(--muted);font-size:10px}
+.tl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.tl-acts button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font-size:10.5px;cursor:pointer}
+.tl-acts button.active{border-color:var(--pink);background:var(--pink-soft);color:var(--ink)}
+.tl-acts small{font-size:9px;opacity:.8}
+
+.memory-comments{margin-top:9px;padding:10px;border-radius:12px;background:var(--pink-soft)}
+.comment-list{display:grid;gap:7px;margin-bottom:9px}
+.comment-list p{display:flex;gap:6px;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.comment-list strong{flex:none;color:var(--pink)}
+.comment-list span{min-width:0;overflow-wrap:anywhere}
+.comment-compose{display:flex;gap:6px}
+.comment-compose input{min-width:0;flex:1;height:32px;padding:0 9px;border:1px solid var(--line);border-radius:9px;outline:none;background:var(--surface-solid);color:var(--ink);font:inherit;font-size:10.5px}
+.comment-compose button{display:grid;place-items:center;width:33px;height:32px;border:0;border-radius:9px;background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff;cursor:pointer}
+
+.timeline-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:280px;margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
+.timeline-state h3{margin:4px 0 0;color:var(--ink);font-size:16px}
+.timeline-state p{margin:0;font-size:11.5px}
+.timeline-state button{margin-top:8px;padding:10px 16px;border:0;border-radius:13px;background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff;font-size:11.5px;font-weight:800;cursor:pointer}
+.timeline-loading-more,.timeline-end{display:flex;align-items:center;justify-content:center;gap:7px;padding:16px;color:var(--muted);font-size:10px}
+
+.tl-add{position:fixed;right:16px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:31;display:grid;place-items:center;width:54px;height:54px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff;box-shadow:0 16px 34px rgba(150,90,180,.42),0 0 0 1px rgba(255,255,255,.22) inset;cursor:pointer}
+.tl-add::after{content:'';position:absolute;inset:-5px;border:1px solid var(--pink);border-radius:50%;opacity:.5;animation:tlRing 3.2s ease-out infinite;pointer-events:none}
+@keyframes tlRing{0%{transform:scale(.94);opacity:.5}70%{transform:scale(1.2);opacity:0}100%{transform:scale(1.2);opacity:0}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+.photo-placeholder{display:grid;place-items:center;width:100%;height:100%;background:var(--pink-soft);color:var(--pink)}
+.photo-placeholder.small{min-height:0}
+
+.editor-overlay{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:20px;background:rgba(20,16,30,.42);backdrop-filter:blur(10px)}
+.memory-editor{overflow:auto;width:min(100%,620px);max-height:calc(100vh - 40px);padding:26px;border:1px solid var(--line);border-radius:26px;background:var(--surface-solid);color:var(--ink);box-shadow:0 30px 80px rgba(20,16,30,.3)}
+.memory-editor>header{display:flex;justify-content:space-between}
+.memory-editor .eyebrow{margin:0 0 4px;font-size:9px;letter-spacing:2px;color:var(--muted)}
+.memory-editor h2{margin:0;font-size:22px;font-weight:800}
+.memory-editor>header button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:12px;background:var(--pink-soft);color:var(--ink);cursor:pointer}
+.story-field,.field-row label{display:block}
+.story-field{position:relative;margin-top:22px}
+.story-field>span,.field-row label>span,.photo-field>div:first-child>span{display:block;margin-bottom:8px;color:var(--ink);font-size:11px;font-weight:700;opacity:.85}
+.story-field textarea{width:100%;resize:vertical;padding:14px;border:1px solid var(--line);border-radius:16px;outline:0;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;line-height:1.7}
+.story-field textarea:focus{border-color:var(--pink)}
+.story-field>small{position:absolute;right:12px;bottom:10px;color:var(--muted);font-size:9px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.field-row label>div{display:flex;align-items:center;gap:9px;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted)}
+.field-row input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:11px}
+.photo-field{margin-top:18px}
+.photo-field>div:first-child{display:flex;justify-content:space-between;align-items:baseline}
+.photo-field>div:first-child small{color:var(--muted);font-size:9px}
+.preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0}
+.preview-grid>div{position:relative;aspect-ratio:1}
+.preview-grid img{width:100%;height:100%;border-radius:11px;object-fit:cover}
+.preview-grid button{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:8px;background:rgba(20,16,26,.72);color:#fff;cursor:pointer}
+.upload-button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:1px dashed var(--line);border-radius:13px;background:var(--pink-soft);color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.editor-error{margin:12px 0 0;color:#d6668a;font-size:11px}
+.memory-editor>footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.memory-editor>footer>button{min-height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--pink-soft);color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.memory-editor>footer>.save-button{background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(min-width:720px){
+  .tl-head{padding-bottom:18px}
+  .tl-title h1{font-size:36px}
+  .tl-cover{aspect-ratio:2.6/1}
+  .tl-stats{flex-direction:row;gap:8px;left:16px;top:16px}
+  .tl-quote{font-size:18px;right:22px;bottom:20px}
+  .tl-entry{padding-left:28px}
+  .tl-add{right:32px;bottom:32px}
+}
+@media(max-width:650px){
+  .tl-title h1{font-size:26px}
+  .editor-overlay{padding:0;align-items:end}
+  .memory-editor{width:100%;max-height:92dvh;padding:20px 16px 0;border-radius:24px 24px 0 0}
+  .memory-editor>footer{position:sticky;z-index:6;bottom:0;margin:18px -16px 0;padding:12px 16px max(14px,env(safe-area-inset-bottom));background:var(--surface-solid);box-shadow:0 -10px 28px rgba(40,30,60,.12)}
+  .memory-editor>footer>.save-button{flex:1;justify-content:center}
+  .field-row{grid-template-columns:1fr}
+  .preview-grid{grid-template-columns:repeat(3,1fr)}
+}
 </style>
