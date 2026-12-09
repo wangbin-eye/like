@@ -8,6 +8,7 @@ import { prepareImageForUpload } from '../composables/useMediaUrls'
 import { useMoodCheckin } from '../composables/useMoodCheckin'
 import { useTheme } from '../composables/useTheme'
 import { useAsset } from '../composables/useAsset'
+import MoodPanel from './MoodPanel.vue'
 import { festivalsOf, nextFestival } from '../utils/festivals'
 
 const asset = useAsset()
@@ -45,6 +46,7 @@ const months = computed(() => {
 const toThousand = computed(() => Math.max(0, 1000 - loveDays.value))
 
 const poked = ref(false)
+const moodOpen = ref(false)
 const saying = ref('')
 const hearts = ref<{ id: number; dx: number; dy: number; dl: number; sz: number; icon: string }[]>([])
 const LINES = [
@@ -210,11 +212,11 @@ watch(() => profile.value?.coupleId, (coupleId) => {
         <span>个月</span>
         <small>一起走过</small>
       </div>
-      <div class="pv-stat">
+      <button type="button" class="pv-stat pv-stat-open" aria-label="打开心情打卡" @click="moodOpen = true">
         <b>{{ totalCheckins }}</b>
         <span>次</span>
-        <small>心情打卡</small>
-      </div>
+        <small>心情打卡 <em>›</em></small>
+      </button>
       <div class="pv-stat">
         <b>{{ toThousand }}</b>
         <span>天</span>
@@ -289,6 +291,8 @@ watch(() => profile.value?.coupleId, (coupleId) => {
       <p><span aria-hidden="true">♥</span> 只属于王彬和常景琪的小空间</p>
       <small>MADE BY 王彬 · SINCE {{ startLabel }}</small>
     </footer>
+
+    <MoodPanel :open="moodOpen" @close="moodOpen = false" />
   </main>
 </template>
 
@@ -333,6 +337,12 @@ watch(() => profile.value?.coupleId, (coupleId) => {
 .pv-stat b{font-size:23px;line-height:1.1;font-weight:900;color:var(--pink,#d95f95);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .pv-stat span{font-size:9.5px;font-weight:800;color:#6f4a70}
 .pv-stat small{font-size:8.5px;color:#b6a5b3}
+.pv-stat-open{font:inherit;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1.3),box-shadow .22s,border-color .22s;border:1px solid #f5cfe4;background:linear-gradient(160deg,#fffdfe,#ffeef7)}
+.pv-stat-open:active{transform:scale(.96)}
+.pv-stat-open:hover{box-shadow:0 14px 30px rgba(226,140,185,.26);border-color:#f3b9d7}
+.pv-stat-open small em{font-style:normal;font-weight:900;color:var(--pink,#d95f95);margin-left:1px}
+.pv-stat-open::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(244,166,201,.5);animation:pvStatPulse 2.6s ease-out infinite;pointer-events:none}
+@keyframes pvStatPulse{0%{box-shadow:0 0 0 0 rgba(244,166,201,.42)}70%{box-shadow:0 0 0 9px rgba(244,166,201,0)}100%{box-shadow:0 0 0 0 rgba(244,166,201,0)}}
 
 /* —— 主题 —— */
 .pv-theme{border-radius:24px;padding:14px;background:#fffdfe;border:1px solid #f3e3f0;box-shadow:0 12px 28px rgba(150,110,160,.12)}

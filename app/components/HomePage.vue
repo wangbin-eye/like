@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Crown, Heart, Sparkles } from '@lucide/vue'
 import { useAnniversaries } from '../composables/useAnniversaries'
 import { nextFestival } from '../utils/festivals'
-import { MOODS, moodById, useMoodCheckin } from '../composables/useMoodCheckin'
+import { MOODS, ENERGY_STEPS, decodeNote, energyLabel, moodById, useMoodCheckin } from '../composables/useMoodCheckin'
 
 defineProps<{ navigate?: (label: string) => void }>()
 defineEmits<{ timeline: [] }>()
@@ -49,6 +49,7 @@ const nextFestText = computed(() => {
 
 const draft = ref<MoodId | ''>('')
 const note = ref('')
+const energy = ref(3)
 const celebrating = ref(false)
 const moodError = ref('')
 const burst = ref<{ id: number; x: string; y: string; d: string; s: string; e: string }[]>([])
@@ -56,6 +57,12 @@ type MoodId = 'happy' | 'tired' | 'love' | 'sad'
 
 const currentMood = computed(() => (todayMood.value ? moodById(todayMood.value.mood) : null))
 const tone = computed(() => todayMood.value?.mood || draft.value || 'idle')
+const todayNote = computed(() => {
+  if (!todayMood.value) return ''
+  return todayMood.value.note ? decodeNote(todayMood.value.note).text : ''
+})
+const todayEnergy = computed(() => todayMood.value?.energy || 0)
+const todayEnergyLabel = computed(() => (todayEnergy.value ? energyLabel(todayEnergy.value) : ''))
 
 function pickMood(id: MoodId) {
   if (todayMood.value) return
@@ -81,11 +88,13 @@ async function submit() {
   if (!draft.value || saving.value) return
   const picked = draft.value
   const text = note.value
+  const power = energy.value
   note.value = ''
   draft.value = ''
+  energy.value = 3
   celebrate()
   try {
-    await submitMood(picked, text)
+    await submitMood(picked, text, power)
   } catch {
     moodError.value = '这次没记上，等会儿再试一次'
     window.setTimeout(() => { moodError.value = '' }, 2800)
@@ -159,14 +168,31 @@ onBeforeUnmount(() => { void disconnectMood() })
 
         <Transition name="mo-drop">
           <div v-if="draft" class="mo-editor">
-            <input
-              v-model="note"
-              maxlength="24"
-              :placeholder="`${moodById(draft).hint}…（选填一句）`"
-            >
-            <button type="button" :disabled="saving" @click="submit">
-              {{ saving ? '记录中…' : '记下来' }}
-            </button>
+            <div class="mo-power">
+              <span class="mo-power-label">今天电量</span>
+              <div class="mo-power-dots">
+                <button
+                  v-for="s in ENERGY_STEPS"
+                  :key="s.level"
+                  type="button"
+                  class="mo-power-dot"
+                  :class="{ on: energy >= s.level }"
+                  :aria-label="s.label"
+                  @click="energy = s.level"
+                />
+              </div>
+              <em class="mo-power-word">{{ energyLabel(energy) }}</em>
+            </div>
+            <div class="mo-editor-row">
+              <input
+                v-model="note"
+                maxlength="24"
+                :placeholder="`${moodById(draft).hint}…（选填一句）`"
+              >
+              <button type="button" :disabled="saving" @click="submit">
+                {{ saving ? '记录中…' : '记下来' }}
+              </button>
+            </div>
           </div>
         </Transition>
       </template>
@@ -178,7 +204,12 @@ onBeforeUnmount(() => { void disconnectMood() })
         </div>
         <div class="mo-done-copy">
           <strong>{{ currentMood.label }}</strong>
-          <p v-if="todayMood?.note">「{{ todayMood.note }}」</p>
+          <p v-if="todayNote">「{{ todayNote }}」</p>
+          <div class="mo-done-power">
+            <span>今天电量</span>
+            <i v-for="s in ENERGY_STEPS" :key="s.level" :class="{ on: todayEnergy >= s.level }" />
+            <em>{{ todayEnergyLabel || '没填' }}</em>
+          </div>
           <small>今天已经记下啦 · 明天再来</small>
         </div>
       </div>
@@ -257,12 +288,20 @@ onBeforeUnmount(() => { void disconnectMood() })
 @keyframes moRing{0%{box-shadow:0 0 0 0 rgba(247,168,205,.5)}100%{box-shadow:0 0 0 10px rgba(247,168,205,0)}}
 @keyframes moPop{0%,100%{transform:scale(1.16)}50%{transform:scale(1.28)}}
 
-.mo-editor{position:relative;display:flex;gap:8px;margin-top:11px;z-index:2}
+.mo-editor{position:relative;display:flex;flex-direction:column;gap:8px;margin-top:11px;z-index:2}
+.mo-editor-row{display:flex;gap:8px}
+.mo-power{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:13px;background:rgba(255,255,255,.72);border:1px solid #f6e2ef}
+.mo-power-label{font-size:9px;font-weight:800;color:#a98aa5;letter-spacing:.3px}
+.mo-power-dots{display:flex;gap:5px}
+.mo-power-dot{width:13px;height:13px;padding:0;border:1px solid #f0d9e8;border-radius:50%;background:#fff;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1.4),background .22s,box-shadow .22s}
+.mo-power-dot:active{transform:scale(.86)}
+.mo-power-dot.on{border-color:transparent;background:linear-gradient(135deg,#c89bf0,#f5a6c9);box-shadow:0 0 8px rgba(240,150,195,.55)}
+.mo-power-word{margin-left:auto;font-style:normal;font-size:9px;font-weight:900;color:#d16b96}
 .mo-editor input{flex:1;min-width:0;height:38px;padding:0 13px;border-radius:13px;border:1px solid #f4dcea;background:rgba(255,255,255,.92);font-size:11px;color:#5f4459;outline:none}
 .mo-editor input::placeholder{color:#c0aabf}
 .mo-editor input:focus{border-color:#f0b3d0;box-shadow:0 0 0 3px rgba(244,190,215,.28)}
-.mo-editor button{flex:0 0 auto;height:38px;padding:0 16px;border-radius:13px;border:0;background:linear-gradient(135deg,#f5a6c9,#c89bf0);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;box-shadow:0 10px 20px rgba(226,140,185,.32)}
-.mo-editor button:disabled{opacity:.6}
+.mo-editor-row button{flex:0 0 auto;height:38px;padding:0 16px;border-radius:13px;border:0;background:linear-gradient(135deg,#f5a6c9,#c89bf0);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;box-shadow:0 10px 20px rgba(226,140,185,.32)}
+.mo-editor-row button:disabled{opacity:.6}
 
 .mo-done{position:relative;display:flex;align-items:center;gap:14px;margin-top:12px;z-index:2}
 .mo-done-emoji{position:relative;width:64px;height:64px;flex:0 0 auto;border-radius:22px;display:grid;place-items:center;font-size:32px;background:linear-gradient(160deg,#fff,#fdeef7);border:1px solid #fbdcec;box-shadow:0 10px 24px rgba(230,150,190,.22);animation:moFloat 3.6s ease-in-out infinite}
@@ -273,6 +312,11 @@ onBeforeUnmount(() => { void disconnectMood() })
 .mo-done-copy strong{display:block;font-size:14px;font-weight:900;color:#7a3f6d}
 .mo-done-copy p{margin:4px 0 0;font-size:11px;color:#8c6a86;line-height:1.6}
 .mo-done-copy small{display:block;margin-top:5px;font-size:9px;color:#bda4b9}
+.mo-done-power{display:flex;align-items:center;gap:4px;margin-top:6px}
+.mo-done-power span{font-size:8.5px;font-weight:800;color:#b190ae;margin-right:2px}
+.mo-done-power i{width:7px;height:7px;border-radius:50%;background:#f1dcea}
+.mo-done-power i.on{background:linear-gradient(135deg,#c89bf0,#f5a6c9);box-shadow:0 0 6px rgba(240,150,195,.6)}
+.mo-done-power em{margin-left:4px;font-style:normal;font-size:8.5px;font-weight:900;color:#d16b96}
 
 .mo-particle{position:absolute;left:50%;top:46%;font-size:12px;pointer-events:none;opacity:0;z-index:5;animation:moBurst 1s ease-out var(--d) forwards}
 @keyframes moBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(var(--s)) rotate(18deg)}}
