@@ -72,6 +72,32 @@ const hms = computed(() => [
 ])
 const beat = ref(false)
 let beatTimer: ReturnType<typeof setTimeout> | undefined
+const showerOn = ref(false)
+let showerTimer: ReturnType<typeof setInterval> | undefined
+let showerOffTimer: ReturnType<typeof setTimeout> | undefined
+const showerDrops = [
+  { left: '4%', delay: '0s', dur: '2.9s', size: 28, char: '♥', rot: '-24deg' },
+  { left: '12%', delay: '.35s', dur: '3.3s', size: 20, char: '✦', rot: '18deg' },
+  { left: '21%', delay: '.12s', dur: '3.1s', size: 34, char: '♥', rot: '22deg' },
+  { left: '30%', delay: '.55s', dur: '2.7s', size: 22, char: '♥', rot: '-12deg' },
+  { left: '39%', delay: '.24s', dur: '3.4s', size: 26, char: '✦', rot: '30deg' },
+  { left: '47%', delay: '.7s', dur: '3s', size: 36, char: '♥', rot: '-28deg' },
+  { left: '55%', delay: '.05s', dur: '3.2s', size: 20, char: '♥', rot: '16deg' },
+  { left: '63%', delay: '.45s', dur: '2.8s', size: 30, char: '♥', rot: '-18deg' },
+  { left: '71%', delay: '.28s', dur: '3.5s', size: 24, char: '✦', rot: '24deg' },
+  { left: '79%', delay: '.62s', dur: '3s', size: 28, char: '♥', rot: '-22deg' },
+  { left: '88%', delay: '.16s', dur: '3.2s', size: 22, char: '♥', rot: '14deg' },
+  { left: '95%', delay: '.5s', dur: '3.4s', size: 32, char: '♥', rot: '-16deg' },
+  { left: '8%', delay: '.9s', dur: '3.1s', size: 24, char: '♥', rot: '20deg' },
+  { left: '34%', delay: '1.05s', dur: '2.9s', size: 30, char: '♥', rot: '-20deg' },
+  { left: '59%', delay: '.85s', dur: '3.3s', size: 22, char: '✦', rot: '26deg' },
+  { left: '84%', delay: '1.15s', dur: '3s', size: 34, char: '♥', rot: '-14deg' },
+]
+function startShower() {
+  showerOn.value = true
+  if (showerOffTimer) clearTimeout(showerOffTimer)
+  showerOffTimer = setTimeout(() => { showerOn.value = false }, 4200)
+}
 const sparkSpots = [
   { left: '16%', bottom: '26%', size: 9, delay: '0s' },
   { left: '42%', bottom: '62%', size: 7, delay: '.12s' },
@@ -327,6 +353,8 @@ onMounted(() => {
   tweenTo(shownMonths, monthsTogether.value, 1000)
   tweenTo(shownHours, Math.floor(totalSeconds.value / 3600), 1200)
   tweenTo(shownGrand, toGrand.value, 1200)
+  showerTimer = setInterval(startShower, 10000)
+  setTimeout(startShower, 5200)
 })
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
@@ -334,12 +362,14 @@ onBeforeUnmount(() => {
   if (burstTimer) clearTimeout(burstTimer)
   if (bumpTimer) clearTimeout(bumpTimer)
   if (beatTimer) clearTimeout(beatTimer)
+  if (showerTimer) clearInterval(showerTimer)
+  if (showerOffTimer) clearTimeout(showerOffTimer)
 })
 </script>
 
 <template>
   <main class="av-page">
-    <section class="av-cover" aria-label="在一起的时间">
+    <section class="av-cover" :class="{ beat }" aria-label="在一起的时间">
       <img :src="coverSrc" alt="" aria-hidden="true" fetchpriority="high">
       <div class="av-cover-shade" aria-hidden="true" />
       <span v-for="(s, i) in stars" :key="i" class="av-star" aria-hidden="true" :style="{ top: s.top, left: s.left, width: s.size + 'px', height: s.size + 'px', animationDelay: s.delay }" />
@@ -576,6 +606,16 @@ onBeforeUnmount(() => {
     </Teleport>
 
     <Teleport to="body">
+      <div v-if="showerOn" class="av-shower" aria-hidden="true">
+        <i
+          v-for="(drop, i) in showerDrops"
+          :key="i"
+          :style="{ left: drop.left, fontSize: drop.size + 'px', animationDelay: drop.delay, animationDuration: drop.dur, '--rot': drop.rot }"
+        >{{ drop.char }}</i>
+      </div>
+    </Teleport>
+
+    <Teleport to="body">
       <div v-if="toast" class="av-toast"><Heart :size="13" fill="currentColor" /> {{ toast }}</div>
     </Teleport>
 
@@ -594,7 +634,10 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 封面 ---------- */
-.av-cover{position:relative;overflow:hidden;border-radius:28px;aspect-ratio:2/1.06;background:#0b1530;box-shadow:0 22px 50px rgba(18,26,52,.34),inset 0 1px 0 rgba(255,255,255,.18)}
+.av-cover{position:relative;overflow:hidden;border-radius:28px;aspect-ratio:2/1.06;background:#0b1530;box-shadow:0 22px 50px rgba(18,26,52,.34),inset 0 1px 0 rgba(255,255,255,.18);transition:filter .26s ease}
+.av-cover.beat{filter:brightness(1.14) saturate(1.12)}
+.av-cover::after{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(58% 46% at 50% 34%,rgba(255,185,224,.58),transparent 72%);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.av-cover.beat::after{opacity:1}
 .av-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02);animation:avDrift 26s ease-in-out infinite alternate}
 @keyframes avDrift{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.07) translate3d(-1.5%,-1.5%,0)}}
 .av-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,15,34,.52),rgba(9,15,34,.12) 34%,rgba(9,15,34,.68))}
@@ -603,7 +646,8 @@ onBeforeUnmount(() => {
 .av-title{margin:8px 0 0;font-family:var(--script);font-size:clamp(26px,7.6vw,34px);line-height:1.15;font-weight:400;letter-spacing:2px;color:#fff;text-shadow:0 4px 18px rgba(6,12,28,.6)}
 .av-title span{color:#ffc3e0;margin:0 2px}
 
-.av-star{position:absolute;z-index:2;border-radius:50%;background:#fff;box-shadow:0 0 7px rgba(255,255,255,.95);animation:avTwinkle 3.2s ease-in-out infinite}
+.av-star{position:absolute;z-index:2;border-radius:50%;background:#fff;box-shadow:0 0 7px rgba(255,255,255,.95);animation:avTwinkle 3.2s ease-in-out infinite;transition:transform .28s ease,box-shadow .28s ease}
+.av-cover.beat .av-star{transform:scale(2.1);box-shadow:0 0 16px #fff,0 0 28px rgba(255,200,235,.85)}
 @keyframes avTwinkle{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.35)}}
 .av-bubbles{position:absolute;inset:0;z-index:1;pointer-events:none}
 .av-bubbles i{position:absolute;bottom:-14px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,234,.95),rgba(255,214,234,0));box-shadow:0 0 10px rgba(255,180,215,.7);animation:avBubble 9s ease-in infinite}
@@ -776,6 +820,13 @@ onBeforeUnmount(() => {
 .av-save{background:linear-gradient(135deg,var(--lavender),var(--pink));color:#fff;box-shadow:0 10px 24px rgba(160,100,190,.3)}
 .av-save:disabled,.av-del:disabled{opacity:.68;cursor:default}
 
+/* ---------- 爱心雨 ---------- */
+.av-shower{position:fixed;inset:0;z-index:40;overflow:hidden;pointer-events:none}
+.av-shower i{position:absolute;top:-8vh;font-style:normal;line-height:1;color:#ff74b6;text-shadow:0 0 10px rgba(255,255,255,.9),0 0 22px rgba(255,120,190,.95),0 0 40px rgba(255,170,215,.7);opacity:0;animation-name:avFall;animation-timing-function:linear;animation-fill-mode:forwards}
+.av-shower i:nth-child(3n){color:#ffe0ef}
+.av-shower i:nth-child(3n+2){color:#ff9ed2}
+@keyframes avFall{0%{opacity:0;transform:translateY(0) rotate(0) scale(.7)}10%{opacity:1}72%{opacity:.95}100%{opacity:0;transform:translateY(112vh) rotate(var(--rot,20deg)) scale(1.1)}}
+
 /* ---------- 提示 & 星星爆发 ---------- */
 .av-toast{position:fixed;z-index:70;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface-solid);color:var(--ink);font-size:11px;font-weight:700;box-shadow:0 14px 36px rgba(30,20,50,.24);animation:avToast .34s cubic-bezier(.22,.9,.3,1)}
 @keyframes avToast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -803,6 +854,8 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce){
   .av-cover>img,.av-star,.av-bubbles i,.av-next-glow,.av-ghost,.av-tick,.av-ring-fg,.av-ring-spark,.av-axis-dot,.av-axis-fill::after,.av-add::after,.av-item.is-today::after,.av-digit,.av-hms b,.av-spark,.av-days.bump,.av-glass,.av-glass.beat,.av-glass.beat::before,.av-glass-sparks i,.av-num{animation:none}
   .av-item{opacity:1;transform:none;animation:none}
+  .av-shower i{animation:none;opacity:0}
+  .av-cover,.av-cover.beat{filter:none}
   .av-ring-fg,.av-axis-fill,.av-axis-dot{transition:none}
 }
 </style>
