@@ -70,6 +70,19 @@ const hms = computed(() => [
   { label: '分', value: minuteText.value },
   { label: '秒', value: secondText.value },
 ])
+const beat = ref(false)
+let beatTimer: ReturnType<typeof setTimeout> | undefined
+const sparkSpots = [
+  { left: '16%', bottom: '26%', size: 9, delay: '0s' },
+  { left: '42%', bottom: '62%', size: 7, delay: '.12s' },
+  { left: '68%', bottom: '30%', size: 10, delay: '.05s' },
+  { left: '86%', bottom: '58%', size: 7, delay: '.18s' },
+]
+watch(secondText, () => {
+  beat.value = true
+  if (beatTimer) clearTimeout(beatTimer)
+  beatTimer = setTimeout(() => { beat.value = false }, 640)
+})
 const startLabel = computed(() => {
   const d = startDate.value
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} 开始`
@@ -320,6 +333,7 @@ onBeforeUnmount(() => {
   if (toastTimer) clearTimeout(toastTimer)
   if (burstTimer) clearTimeout(burstTimer)
   if (bumpTimer) clearTimeout(bumpTimer)
+  if (beatTimer) clearTimeout(beatTimer)
 })
 </script>
 
@@ -338,7 +352,14 @@ onBeforeUnmount(() => {
         <h1 class="av-title">我们的<span>纪念日</span></h1>
       </div>
 
-      <div class="av-glass">
+      <div class="av-glass" :class="{ beat }">
+        <span class="av-glass-sparks" aria-hidden="true">
+          <i
+            v-for="(spot, i) in sparkSpots"
+            :key="'gs' + secondText + i"
+            :style="{ left: spot.left, bottom: spot.bottom, fontSize: spot.size + 'px', animationDelay: spot.delay }"
+          >{{ i % 2 ? '✦' : '♥' }}</i>
+        </span>
         <div class="av-days" :class="{ 'is-counting': counting, bump }">
           <span class="av-num">
             <template v-for="(ch, i) in chars(dayText)" :key="'d' + i">
@@ -591,10 +612,19 @@ onBeforeUnmount(() => {
 .av-bubbles i:nth-child(3){left:78%;width:6px;height:6px;animation-delay:6s}
 @keyframes avBubble{0%{transform:translateY(0) scale(.7);opacity:0}14%{opacity:.9}82%{opacity:.55}100%{transform:translateY(-190px) scale(1.15);opacity:0}}
 
-.av-glass{position:absolute;z-index:3;left:16px;right:16px;bottom:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid rgba(255,255,255,.26);border-radius:20px;background:rgba(12,22,44,.4);backdrop-filter:blur(14px);box-shadow:0 14px 34px rgba(6,12,28,.34),inset 0 1px 0 rgba(255,255,255,.24)}
+.av-glass{position:absolute;z-index:3;left:16px;right:16px;bottom:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid rgba(255,255,255,.26);border-radius:20px;background:rgba(12,22,44,.4);backdrop-filter:blur(14px);box-shadow:0 14px 34px rgba(6,12,28,.34),inset 0 1px 0 rgba(255,255,255,.24);transform-origin:50% 60%}
+.av-glass::before{content:'';position:absolute;inset:-2px;border-radius:inherit;border:1px solid rgba(255,186,226,.6);opacity:0;pointer-events:none}
+.av-glass.beat{animation:avBeat .62s cubic-bezier(.3,1.36,.42,1);box-shadow:0 16px 38px rgba(6,12,28,.38),0 0 30px rgba(255,150,205,.42),inset 0 1px 0 rgba(255,255,255,.3)}
+.av-glass.beat::before{animation:avGlassRing .62s ease-out}
+@keyframes avBeat{0%{transform:scale(1)}26%{transform:scale(1.042)}54%{transform:scale(.994)}100%{transform:scale(1)}}
+@keyframes avGlassRing{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.075)}}
+.av-glass-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.av-glass-sparks i{position:absolute;font-style:normal;color:#ffd0e8;text-shadow:0 0 8px rgba(255,160,210,.95);opacity:0;animation:avRise .95s ease-out forwards}
+@keyframes avRise{0%{opacity:0;transform:translateY(6px) scale(.6)}22%{opacity:1}100%{opacity:0;transform:translateY(-42px) scale(1.25)}}
 .av-days{display:flex;align-items:flex-end;gap:4px;min-width:0;transform-origin:left bottom}
 .av-days.bump{animation:avBump .72s cubic-bezier(.22,1.2,.36,1)}
-.av-num{display:flex;align-items:center;font-size:clamp(30px,9.6vw,40px);line-height:1;height:1.16em;color:#fff;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(160,196,255,.55)}
+.av-num{display:flex;align-items:center;font-size:clamp(30px,9.6vw,40px);line-height:1;height:1.16em;color:#fff;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(160,196,255,.55);animation:avNumGlow 3.6s ease-in-out infinite}
+@keyframes avNumGlow{0%,100%{text-shadow:0 0 16px rgba(150,190,255,.45)}50%{text-shadow:0 0 26px rgba(190,215,255,.85),0 0 46px rgba(150,170,255,.35)}}
 .av-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:.62em;height:1.16em;overflow:hidden}
 .av-digit{display:block;line-height:1.16;font-weight:900;color:#fff;text-shadow:0 0 16px rgba(170,200,255,.6);animation:avPop .52s cubic-bezier(.22,1.15,.36,1) both}
 .av-days.is-counting .av-digit{animation:none;opacity:1;transform:none}
@@ -605,6 +635,9 @@ onBeforeUnmount(() => {
 .av-hms b{font-size:12.5px;font-weight:900;color:#eaf2ff;font-variant-numeric:tabular-nums;animation:avPopSm .46s cubic-bezier(.22,1.15,.36,1)}
 .av-hms small{font-size:8px;color:rgba(255,255,255,.62)}
 .av-hms>div.tick{border-color:rgba(255,196,226,.5);background:rgba(255,180,214,.16);box-shadow:0 0 14px rgba(255,170,210,.28),inset 0 0 10px rgba(255,190,225,.16)}
+.av-hms>div.tick b{animation:avFlip .55s cubic-bezier(.2,1.24,.32,1);text-shadow:0 0 10px rgba(255,170,215,.85)}
+.av-hms>div.tick::after{content:'';position:absolute;left:5px;right:5px;top:50%;height:1px;background:linear-gradient(90deg,rgba(255,190,225,0),rgba(255,190,225,.5),rgba(255,190,225,0));pointer-events:none}
+@keyframes avFlip{0%{transform:perspective(64px) rotateX(-86deg) translateY(-3px);opacity:.1}58%{transform:perspective(64px) rotateX(11deg);opacity:1}100%{transform:none;opacity:1}}
 .av-spark{position:absolute;left:50%;top:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,190,225,0));box-shadow:0 0 9px rgba(255,190,225,.9);animation:avSpark .8s ease-out forwards;pointer-events:none}
 
 .av-since{position:absolute;z-index:3;left:18px;bottom:15px;display:flex;align-items:center;gap:6px;margin:0;font-size:9.5px;letter-spacing:.4px;color:rgba(255,255,255,.74)}
@@ -768,7 +801,7 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce){
-  .av-cover>img,.av-star,.av-bubbles i,.av-next-glow,.av-ghost,.av-tick,.av-ring-fg,.av-ring-spark,.av-axis-dot,.av-axis-fill::after,.av-add::after,.av-item.is-today::after,.av-digit,.av-hms b,.av-spark,.av-days.bump{animation:none}
+  .av-cover>img,.av-star,.av-bubbles i,.av-next-glow,.av-ghost,.av-tick,.av-ring-fg,.av-ring-spark,.av-axis-dot,.av-axis-fill::after,.av-add::after,.av-item.is-today::after,.av-digit,.av-hms b,.av-spark,.av-days.bump,.av-glass,.av-glass.beat,.av-glass.beat::before,.av-glass-sparks i,.av-num{animation:none}
   .av-item{opacity:1;transform:none;animation:none}
   .av-ring-fg,.av-axis-fill,.av-axis-dot{transition:none}
 }
