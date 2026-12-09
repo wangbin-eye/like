@@ -249,9 +249,11 @@ const templates = [
   { title: '在一起 500 天', date: '2027-02-18', kind: 'anniversary' as AnniversaryKind, recurring: false, note: '第 500 天' },
   { title: '在一起 1000 天', date: '2028-07-02', kind: 'anniversary' as AnniversaryKind, recurring: false, note: '第 1000 天' },
   { title: '景琪的生日', date: '', kind: 'birthday' as AnniversaryKind, recurring: true, note: '每年都要记得' },
+  { title: '再加一个日子', date: '', kind: 'custom' as AnniversaryKind, recurring: true, note: '' },
 ]
 
 async function useTemplate(tpl: (typeof templates)[number]) {
+  if (tpl.title === '再加一个日子') { openCreate(); return }
   if (!tpl.date) { openCreate({ title: tpl.title, date: '', kind: tpl.kind, recurring: tpl.recurring, note: tpl.note }); return }
   if (adding.value) return
   adding.value = true
@@ -347,6 +349,29 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
+    <section class="av-road">
+      <div class="av-road-head">
+        <h3>我们的 1000 天</h3>
+        <span>{{ dayCount }} / 1000</span>
+      </div>
+      <div class="av-axis">
+        <span class="av-axis-fill" :style="{ width: roadPct + '%' }" />
+        <i
+          v-for="t in ticks"
+          :key="t"
+          class="av-tick"
+          :class="{ lit: t <= dayCount, big: t === milestone }"
+          :style="{ left: t / 10 + '%' }"
+        />
+        <span class="av-axis-dot" :style="{ left: roadPct + '%' }" />
+      </div>
+      <div class="av-road-foot">
+        <span>起点</span>
+        <span class="av-road-now">第 {{ milestone }} 天 · 还有 {{ toMilestone }} 天</span>
+        <span>1000 天</span>
+      </div>
+    </section>
+
     <section class="av-list">
       <header class="av-list-head">
         <h3>纪念日清单</h3>
@@ -395,29 +420,6 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <section class="av-road">
-      <div class="av-road-head">
-        <h3>我们的 1000 天</h3>
-        <span>{{ dayCount }} / 1000</span>
-      </div>
-      <div class="av-axis">
-        <span class="av-axis-fill" :style="{ width: roadPct + '%' }" />
-        <i
-          v-for="t in ticks"
-          :key="t"
-          class="av-tick"
-          :class="{ lit: t <= dayCount, big: t === milestone }"
-          :style="{ left: t / 10 + '%' }"
-        />
-        <span class="av-axis-dot" :style="{ left: roadPct + '%' }" />
-      </div>
-      <div class="av-road-foot">
-        <span>起点</span>
-        <span class="av-road-now">第 {{ milestone }} 天 · 还有 {{ toMilestone }} 天</span>
-        <span>1000 天</span>
-      </div>
-    </section>
-
     <section class="av-brief" aria-label="一起走过的时光">
       <div>
         <b>{{ monthsTogether }}</b>
@@ -436,7 +438,7 @@ onBeforeUnmount(() => {
     <p class="av-foot">每一个被记住的日子，都属于我们</p>
 
     <Teleport to="body">
-      <button v-if="!sheetOpen" class="av-add" type="button" aria-label="添加纪念日" title="添加纪念日" @click="openCreate()">
+      <button v-if="!sheetOpen && list.length" class="av-add" type="button" aria-label="添加纪念日" title="添加纪念日" @click="openCreate()">
         <Plus :size="22" />
       </button>
     </Teleport>
@@ -623,6 +625,7 @@ onBeforeUnmount(() => {
 .av-tpl button:active{transform:scale(.97)}
 .av-tpl button span{font-size:11px;font-weight:800}
 .av-tpl button small{font-size:8.5px;color:var(--muted);letter-spacing:.3px}
+.av-tpl button:last-child{grid-column:1 / -1}
 .av-tpl button i{position:absolute;top:8px;right:9px;font-style:normal;font-size:13px;font-weight:900;color:var(--pink);line-height:1}
 
 /* ---------- 1000 天轴 ---------- */
@@ -633,7 +636,7 @@ onBeforeUnmount(() => {
 .av-axis{position:relative;height:22px;margin:14px 2px 6px}
 .av-axis::before{content:'';position:absolute;left:0;right:0;top:9px;height:4px;border-radius:999px;background:var(--pink-soft)}
 .av-axis-fill{position:absolute;left:0;top:9px;height:4px;border-radius:999px;background:linear-gradient(90deg,var(--lavender),var(--pink));box-shadow:0 0 12px var(--pink);transition:width .8s ease}
-.av-axis-fill::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:avSheen 2.6s linear infinite}
+.av-axis-fill::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:avSheen 2.6s linear infinite}
 @keyframes avSheen{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 .av-tick{position:absolute;top:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--surface-solid);border:1px solid var(--line);transition:background .4s ease,box-shadow .4s ease}
 .av-tick.lit{background:var(--surface-solid);border-color:var(--pink);box-shadow:0 0 0 2px rgba(238,120,167,.16),0 0 8px rgba(238,120,167,.5)}
