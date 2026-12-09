@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { CalendarDays, Check, Heart, LoaderCircle, Plus, Sparkles, Star, Trash2, X } from '@lucide/vue'
 import type { Anniversary, AnniversaryKind } from '../composables/useAnniversaries'
 import { useAnniversaries } from '../composables/useAnniversaries'
@@ -30,7 +30,38 @@ const elapsed = computed(() => ({
   minutes: Math.floor((totalSeconds.value % 3600) / 60),
   seconds: totalSeconds.value % 60,
 }))
-const dayText = computed(() => elapsed.value.days.toLocaleString('en-US'))
+const shownDays = ref(0)
+const shownRing = ref(0)
+const shownMonths = ref(0)
+const shownHours = ref(0)
+const shownGrand = ref(0)
+let tweenReady = false
+const counting = ref(true)
+const bump = ref(false)
+let bumpTimer: ReturnType<typeof setTimeout> | undefined
+
+function finishCount() {
+  counting.value = false
+  bump.value = true
+  if (bumpTimer) clearTimeout(bumpTimer)
+  bumpTimer = setTimeout(() => { bump.value = false }, 760)
+}
+
+function tweenTo(target: { value: number }, to: number, duration = 1100, onDone?: () => void) {
+  if (!import.meta.client) { target.value = to; onDone?.(); return }
+  const from = target.value
+  const started = performance.now()
+  const run = (t: number) => {
+    const p = Math.min(1, (t - started) / duration)
+    const eased = 1 - Math.pow(1 - p, 3)
+    target.value = Math.round(from + (to - from) * eased)
+    if (p < 1) requestAnimationFrame(run)
+    else onDone?.()
+  }
+  requestAnimationFrame(run)
+}
+
+const dayText = computed(() => shownDays.value.toLocaleString('en-US'))
 const hourText = computed(() => String(elapsed.value.hours).padStart(2, '0'))
 const minuteText = computed(() => String(elapsed.value.minutes).padStart(2, '0'))
 const secondText = computed(() => String(elapsed.value.seconds).padStart(2, '0'))
@@ -56,7 +87,6 @@ const monthsTogether = computed(() => {
   if (n.getDate() < s.getDate()) months -= 1
   return Math.max(0, months)
 })
-const hoursTogether = computed(() => Math.floor(totalSeconds.value / 3600).toLocaleString('en-US'))
 const toGrand = computed(() => Math.max(0, 1000 - dayCount.value))
 
 const KIND_META: Record<AnniversaryKind, { label: string; emoji: string }> = {
@@ -117,7 +147,14 @@ const ringPct = computed(() => {
   return clamp(100 - days)
 })
 const RING_LEN = 263.89
-const ringOffset = computed(() => (RING_LEN * (1 - ringPct.value / 100)).toFixed(1))
+const ringOffset = computed(() => (RING_LEN * (1 - shownRing.value / 100)).toFixed(1))
+
+const hoursNumber = computed(() => Math.floor(totalSeconds.value / 3600))
+const hoursText = computed(() => shownHours.value.toLocaleString('en-US'))
+
+watch(() => elapsed.value.days, value => { if (tweenReady) shownDays.value = value })
+watch(ringPct, value => { if (tweenReady) shownRing.value = value })
+watch(hoursNumber, value => { if (tweenReady) shownHours.value = value })
 
 const roadPct = computed(() => Math.min(100, Math.max(0, (dayCount.value / 1000) * 100)).toFixed(1))
 const ticks = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
@@ -271,11 +308,18 @@ async function useTemplate(tpl: (typeof templates)[number]) {
 onMounted(() => {
   void loadAnniversaries()
   timer = setInterval(() => { now.value = new Date() }, 1000)
+  tweenReady = true
+  tweenTo(shownDays, elapsed.value.days, 1200, finishCount)
+  tweenTo(shownRing, ringPct.value, 1200)
+  tweenTo(shownMonths, monthsTogether.value, 1000)
+  tweenTo(shownHours, Math.floor(totalSeconds.value / 3600), 1200)
+  tweenTo(shownGrand, toGrand.value, 1200)
 })
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
   if (toastTimer) clearTimeout(toastTimer)
   if (burstTimer) clearTimeout(burstTimer)
+  if (bumpTimer) clearTimeout(bumpTimer)
 })
 </script>
 
@@ -295,23 +339,22 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="av-glass">
-        <div class="av-days">
+        <div class="av-days" :class="{ 'is-counting': counting, bump }">
           <span class="av-num">
             <template v-for="(ch, i) in chars(dayText)" :key="'d' + i">
               <span v-if="ch === ','" class="av-sep">,</span>
               <span v-else class="av-slot">
-                <Transition name="roll">
-                  <span :key="ch" class="av-digit">{{ ch }}</span>
-                </Transition>
+                <span :key="ch" class="av-digit">{{ ch }}</span>
               </span>
             </template>
           </span>
           <span class="av-tian">天</span>
         </div>
         <div class="av-hms">
-          <div v-for="u in hms" :key="u.label">
-            <b>{{ u.value }}</b>
+          <div v-for="u in hms" :key="u.label" :class="{ tick: u.label === '秒' }">
+            <b :key="u.value">{{ u.value }}</b>
             <small>{{ u.label }}</small>
+            <span v-if="u.label === '秒'" :key="'sp' + u.value" class="av-spark" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -344,7 +387,7 @@ onBeforeUnmount(() => {
           <circle class="av-ring-bg" cx="50" cy="50" r="42" />
           <circle class="av-ring-fg" cx="50" cy="50" r="42" :style="{ strokeDashoffset: ringOffset }" />
         </svg>
-        <span class="av-ring-txt">{{ ringPct }}<small>%</small></span>
+        <span class="av-ring-txt">{{ shownRing }}<small>%</small></span>
         <span class="av-ring-spark" />
       </div>
     </section>
@@ -352,7 +395,7 @@ onBeforeUnmount(() => {
     <section class="av-road">
       <div class="av-road-head">
         <h3>我们的 1000 天</h3>
-        <span>{{ dayCount }} / 1000</span>
+        <span>{{ shownDays }} / 1000</span>
       </div>
       <div class="av-axis">
         <span class="av-axis-fill" :style="{ width: roadPct + '%' }" />
@@ -422,15 +465,15 @@ onBeforeUnmount(() => {
 
     <section class="av-brief" aria-label="一起走过的时光">
       <div>
-        <b>{{ monthsTogether }}</b>
+        <b>{{ shownMonths }}</b>
         <span>个月 · 一起走过</span>
       </div>
       <div>
-        <b>{{ hoursTogether }}</b>
+        <b>{{ hoursText }}</b>
         <span>小时 · 一起度过</span>
       </div>
       <div>
-        <b>{{ toGrand }}</b>
+        <b>{{ shownGrand }}</b>
         <span>天 · 到 1000 天</span>
       </div>
     </section>
@@ -549,16 +592,20 @@ onBeforeUnmount(() => {
 @keyframes avBubble{0%{transform:translateY(0) scale(.7);opacity:0}14%{opacity:.9}82%{opacity:.55}100%{transform:translateY(-190px) scale(1.15);opacity:0}}
 
 .av-glass{position:absolute;z-index:3;left:16px;right:16px;bottom:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid rgba(255,255,255,.26);border-radius:20px;background:rgba(12,22,44,.4);backdrop-filter:blur(14px);box-shadow:0 14px 34px rgba(6,12,28,.34),inset 0 1px 0 rgba(255,255,255,.24)}
-.av-days{display:flex;align-items:flex-end;gap:4px;min-width:0}
+.av-days{display:flex;align-items:flex-end;gap:4px;min-width:0;transform-origin:left bottom}
+.av-days.bump{animation:avBump .72s cubic-bezier(.22,1.2,.36,1)}
 .av-num{display:flex;align-items:center;font-size:clamp(30px,9.6vw,40px);line-height:1;height:1.16em;color:#fff;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(160,196,255,.55)}
 .av-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:.62em;height:1.16em;overflow:hidden}
-.av-digit{display:block;line-height:1.16;font-weight:900;color:#fff;text-shadow:0 0 16px rgba(170,200,255,.6)}
+.av-digit{display:block;line-height:1.16;font-weight:900;color:#fff;text-shadow:0 0 16px rgba(170,200,255,.6);animation:avPop .52s cubic-bezier(.22,1.15,.36,1) both}
+.av-days.is-counting .av-digit{animation:none;opacity:1;transform:none}
 .av-sep{display:inline-block;width:.24em;text-align:center;font-size:.86em;opacity:.7}
 .av-tian{margin:0 0 5px 2px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.72)}
 .av-hms{display:flex;gap:6px;flex:none}
-.av-hms>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:30px;padding:6px 5px 4px;border-radius:11px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14)}
-.av-hms b{font-size:12.5px;font-weight:900;color:#eaf2ff;font-variant-numeric:tabular-nums}
+.av-hms>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:30px;padding:6px 5px 4px;border-radius:11px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14)}
+.av-hms b{font-size:12.5px;font-weight:900;color:#eaf2ff;font-variant-numeric:tabular-nums;animation:avPopSm .46s cubic-bezier(.22,1.15,.36,1)}
 .av-hms small{font-size:8px;color:rgba(255,255,255,.62)}
+.av-hms>div.tick{border-color:rgba(255,196,226,.5);background:rgba(255,180,214,.16);box-shadow:0 0 14px rgba(255,170,210,.28),inset 0 0 10px rgba(255,190,225,.16)}
+.av-spark{position:absolute;left:50%;top:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,190,225,0));box-shadow:0 0 9px rgba(255,190,225,.9);animation:avSpark .8s ease-out forwards;pointer-events:none}
 
 .av-since{position:absolute;z-index:3;left:18px;bottom:15px;display:flex;align-items:center;gap:6px;margin:0;font-size:9.5px;letter-spacing:.4px;color:rgba(255,255,255,.74)}
 .av-since svg{color:#ffb4d4}
@@ -704,11 +751,10 @@ onBeforeUnmount(() => {
 .av-burst span{position:absolute;color:var(--pink);animation:avBurst .9s ease-out forwards;animation-delay:var(--d);opacity:0}
 @keyframes avBurst{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-78px) scale(1.05)}}
 
-.roll-enter-from{transform:translateY(105%);opacity:0}
-.roll-enter-active{transition:transform .34s cubic-bezier(.22,.9,.32,1),opacity .24s ease}
-.roll-leave-to{transform:translateY(-105%);opacity:0}
-.roll-leave-active{position:absolute;inset:0;transition:transform .3s cubic-bezier(.4,0,.6,1),opacity .22s ease}
-.spin{animation:spin 1s linear infinite}
+@keyframes avPop{0%{transform:translateY(44%) scale(.68);opacity:0}52%{transform:translateY(-8%) scale(1.16);opacity:1}76%{transform:translateY(1%) scale(.98)}100%{transform:none;opacity:1}}
+@keyframes avPopSm{0%{transform:translateY(38%) scale(.74);opacity:.25}55%{transform:translateY(-5%) scale(1.14);opacity:1}100%{transform:none;opacity:1}}
+@keyframes avBump{0%{transform:scale(1)}34%{transform:scale(1.075)}66%{transform:scale(.982)}100%{transform:scale(1)}}
+@keyframes avSpark{0%{opacity:.95;transform:translateY(3px) scale(.45)}55%{opacity:.85}100%{opacity:0;transform:translateY(-18px) scale(1.5)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 @media(min-width:720px){
@@ -722,8 +768,8 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce){
-  .av-cover>img,.av-star,.av-bubbles i,.av-next-glow,.av-ghost,.av-tick,.av-ring-fg,.av-ring-spark,.av-axis-dot,.av-axis-fill::after,.av-add::after,.av-item.is-today::after{animation:none}
+  .av-cover>img,.av-star,.av-bubbles i,.av-next-glow,.av-ghost,.av-tick,.av-ring-fg,.av-ring-spark,.av-axis-dot,.av-axis-fill::after,.av-add::after,.av-item.is-today::after,.av-digit,.av-hms b,.av-spark,.av-days.bump{animation:none}
   .av-item{opacity:1;transform:none;animation:none}
-  .roll-enter-active,.roll-leave-active,.av-ring-fg,.av-axis-fill,.av-axis-dot{transition:none}
+  .av-ring-fg,.av-axis-fill,.av-axis-dot{transition:none}
 }
 </style>
